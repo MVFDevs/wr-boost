@@ -63,3 +63,9 @@ adb -s <serial> install -r game_optimizer\app\build\outputs\apk\debug\app-debug.
 Notas:
 - En OxygenOS 16 Shizuku necesita "Disable permission monitoring" activo en Opciones de desarrollador (oculto en español; se ve poniendo la app Ajustes en inglés).
 - En equipos sin `cmd game` con intervenciones (fps/downscale), los FPS/gráficos se ajustan dentro del juego; la app aplica solo lo del sistema.
+
+## Licencia
+
+MIT — ver [`LICENSE`](LICENSE). Copyright (c) 2026 Martín Vallejos (MVFDevs).
+
+La app se distribuye "tal cual", sin garantía; usala bajo tu responsabilidad (modifica ajustes del sistema mediante Shizuku/ADB y es reversible con "Restaurar todo").
