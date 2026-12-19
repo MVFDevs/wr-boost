@@ -388,6 +388,7 @@ final class Cat {
         String out = Sh.shell(cmd.toString());
         if (out == null) return false;
         prefs.edit().putBoolean("applied", true).putInt("lastPreset", preset)
+                .putFloat("lastScale", escalaObj)
                 .putString("lastGame", pkg == null ? "" : pkg).apply();
         return true;
     }

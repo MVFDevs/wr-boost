@@ -65,7 +65,8 @@ public class MainActivity extends Activity {
     private TextView permView, tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis, presetTitle, gamesNote, monState, anInfo;
     private LinearLayout statusPage, gamesPage, devicePage, monitorPage, analysisPage;
     private LinearLayout statusRowsBox, gamesBox, presetsBox, deviceBox, monBox, anRowsBox, anRecsBox;
-    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction;
+    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction, btnApplyNow;
+    private TextView applyHint;
     private final Map<String, View[]> anRows = new LinkedHashMap<>();
     private boolean analisisBusy = false;
     private String anAccionTipo;
@@ -191,6 +192,15 @@ public class MainActivity extends Activity {
         gamesNote.setPadding(0, dp(8), 0, 0);
         gamesNote.setLineSpacing(0, 1.15f);
         gamesPage.addView(gamesNote);
+
+        applyHint = text("", C_AMBER, 13, true);
+        applyHint.setPadding(0, dp(12), 0, dp(6));
+        applyHint.setVisibility(View.GONE);
+        gamesPage.addView(applyHint);
+        btnApplyNow = button(getString(R.string.btn_apply_now), true);
+        btnApplyNow.setVisibility(View.GONE);
+        btnApplyNow.setOnClickListener(v -> doApply());
+        gamesPage.addView(btnApplyNow, lpBtn(dp(6)));
 
         // ---- Device page ----
         devicePage.addView(section(getString(R.string.section_device)));
@@ -957,12 +967,38 @@ public class MainActivity extends Activity {
         updateMonState();
     }
 
+    private boolean esPendiente() {
+        if (!prefs.getBoolean("applied", false)) return true;
+        if (!activeGame.equals(prefs.getString("lastGame", ""))) return true;
+        if (prefs.getInt("lastPreset", -1) != activePreset) return true;
+        return Math.abs(prefs.getFloat("lastScale", -1f) - escalaActiva) > 0.001f;
+    }
+
+    private void updateApplyHint() {
+        if (applyHint == null || btnApplyNow == null) return;
+        if (findGame(activeGame) == null) {
+            applyHint.setVisibility(View.GONE);
+            btnApplyNow.setVisibility(View.GONE);
+            return;
+        }
+        applyHint.setVisibility(View.VISIBLE);
+        btnApplyNow.setVisibility(View.VISIBLE);
+        if (esPendiente()) {
+            applyHint.setText(R.string.apply_hint_pending);
+            applyHint.setTextColor(C_AMBER);
+        } else {
+            applyHint.setText(R.string.apply_hint_ok);
+            applyHint.setTextColor(C_MUTED);
+        }
+    }
+
     private void rebuildPresets() {
         presetsBox.removeAllViews();
         Juegos.Juego g = findGame(activeGame);
         if (g == null || dp == null) {
             presetTitle.setVisibility(View.GONE);
             gamesNote.setVisibility(View.GONE);
+            updateApplyHint();
             return;
         }
         presetTitle.setVisibility(View.VISIBLE);
@@ -1034,6 +1070,7 @@ public class MainActivity extends Activity {
                     if (fromUser) {
                         prefs.edit().putFloat("scale:" + activeGame, escalaActiva).apply();
                         lastMuestra = null;
+                        updateApplyHint();
                         resetStatusRows();
                         tick();
                     }
@@ -1055,6 +1092,7 @@ public class MainActivity extends Activity {
             box.addView(rango);
             presetsBox.addView(box, boxLp);
         }
+        updateApplyHint();
     }
 
     // ---------- pagina equipo ----------
@@ -1133,6 +1171,7 @@ public class MainActivity extends Activity {
 
     private void doApply() {
         btnApply.setEnabled(false);
+        if (btnApplyNow != null) btnApplyNow.setEnabled(false);
         final DeviceProfile fdp = dp;
         final String fg = activeGame;
         final int fp = activePreset;
@@ -1143,8 +1182,11 @@ public class MainActivity extends Activity {
             final int msgRes = ok ? (conJuego ? R.string.toast_applied : R.string.toast_applied_sys) : R.string.toast_apply_fail;
             final String msg = getString(msgRes);
             runOnUiThread(() -> {
+                if (destroyed) return;
                 btnApply.setEnabled(true);
+                if (btnApplyNow != null) btnApplyNow.setEnabled(true);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                if (ok) rebuildGames();
                 tick();
             });
         });
@@ -1169,8 +1211,10 @@ public class MainActivity extends Activity {
             final boolean ok = Cat.restaurar(this);
             final String msg = getString(ok ? R.string.toast_restored : R.string.toast_restore_fail);
             runOnUiThread(() -> {
+                if (destroyed) return;
                 btnRestore.setEnabled(true);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                if (ok) rebuildGames();
                 tick();
             });
         });

@@ -27,6 +27,9 @@
     <string name="preset_unsupported">Not supported by panel (%1$d Hz max)</string>
     <string name="note_preset_start">The preset is a starting point; validate it by measuring a real match.</string>
     <string name="scale_title">Resolution scale</string>
+    <string name="btn_apply_now">Apply now</string>
+    <string name="apply_hint_pending">Unapplied changes: tap "Apply now" to apply them.</string>
+    <string name="apply_hint_ok">Profile applied to Wild Rift.</string>
     <string name="scale_value">%1$s · %2$d %%</string>
     <string name="scale_range">Valid system range: %1$s to %2$s (step %3$s)</string>
     <string name="note_ingame">On this device FPS and graphics settings are changed inside the game; the app only applies system settings.</string>

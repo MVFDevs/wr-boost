@@ -27,6 +27,9 @@
     <string name="preset_unsupported">No soportado por el panel (%1$d Hz máx.)</string>
     <string name="note_preset_start">El preset es un punto de partida; validalo midiendo una partida.</string>
     <string name="scale_title">Escala de resolución</string>
+    <string name="btn_apply_now">Aplicar ahora</string>
+    <string name="apply_hint_pending">Cambios sin aplicar: tocá "Aplicar ahora" para aplicarlos.</string>
+    <string name="apply_hint_ok">Perfil aplicado a Wild Rift.</string>
     <string name="scale_value">%1$s · %2$d %%</string>
     <string name="scale_range">Rango válido del sistema: %1$s a %2$s (paso %3$s)</string>
     <string name="note_ingame">En este equipo los ajustes de FPS y gráficos se cambian dentro del juego; la app aplica solo lo del sistema.</string>
