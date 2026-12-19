@@ -26,11 +26,14 @@ final class Monitor {
         double fpsAvg, fpsMin, fpsMax, fpsQueue, frameMed, frameP95, jank;
         int gpuLoadAvg, gpuLoadMax, gpuFreqAvg, gpuFreqMax;
         int thermal, tempCpu, tempGpu, tempSkin, battTemp10, pss, ramFree, activeHz, running;
+        int swapUsedMb, zramPhysMb, gameSwapMb, memAvailMb;
+        double kswapdPct;
     }
 
     static final String CSV_HEADER = "time,fps_avg,fps_min,fps_max,fps_queue,frame_med_ms,frame_p95_ms,jank_pct,"
             + "gpu_load_avg,gpu_load_max,gpu_freq_avg,gpu_freq_max,thermal_status,temp_cpu,temp_gpu,temp_skin,"
-            + "battery_temp_c,pss_mb,ram_free_mb,active_hz,game_running";
+            + "battery_temp_c,pss_mb,ram_free_mb,active_hz,game_running,"
+            + "swap_used_mb,zram_phys_mb,game_swap_mb,mem_avail_mb,kswapd_pct";
 
     private Monitor() {}
 
@@ -60,7 +63,12 @@ final class Monitor {
                         + "echo PSS:$(dumpsys meminfo " + pkg + " 2>/dev/null | grep -m1 'TOTAL PSS')\n"
                         + "echo FREE:$(dumpsys meminfo | grep -m1 'Free RAM')\n"
                         + "echo HZ:$(dumpsys display | grep -m1 mActiveRenderFrameRate)\n"
-                        + "echo BT:$(dumpsys battery | grep -m1 temperature)");
+                        + "echo BT:$(dumpsys battery | grep -m1 temperature)\n"
+                        + "echo SWT:$(grep -m1 SwapTotal /proc/meminfo)\n"
+                        + "echo SWF:$(grep -m1 SwapFree /proc/meminfo)\n"
+                        + "echo MAV:$(grep -m1 MemAvailable /proc/meminfo)\n"
+                        + "echo ZR:$(dumpsys meminfo | grep -m1 'ZRAM:')\n"
+                        + "echo KS:$(dumpsys cpuinfo | grep -m1 'kswapd0')");
         if (st != null) parseStatus(st, m);
         return m;
     }
@@ -139,8 +147,34 @@ final class Monitor {
     }
 
     private static void parseStatus(String st, Muestra m) {
+        long swapTotalKb = 0, swapFreeKb = 0;
         for (String line : st.split("\n")) {
-            if (line.startsWith("TH:")) {
+            if (line.startsWith("SWT:")) {
+                Matcher mt = Pattern.compile("SwapTotal:\\s*(\\d+)").matcher(line);
+                if (mt.find()) {
+                    try { swapTotalKb = Long.parseLong(mt.group(1)); } catch (Throwable ignored) {}
+                }
+            } else if (line.startsWith("SWF:")) {
+                Matcher mt = Pattern.compile("SwapFree:\\s*(\\d+)").matcher(line);
+                if (mt.find()) {
+                    try { swapFreeKb = Long.parseLong(mt.group(1)); } catch (Throwable ignored) {}
+                }
+            } else if (line.startsWith("MAV:")) {
+                Matcher mt = Pattern.compile("MemAvailable:\\s*(\\d+)").matcher(line);
+                if (mt.find()) {
+                    try { m.memAvailMb = (int) (Long.parseLong(mt.group(1)) / 1024); } catch (Throwable ignored) {}
+                }
+            } else if (line.startsWith("ZR:")) {
+                Matcher mt = Pattern.compile("ZRAM:\\s*([\\d,]+)K").matcher(line);
+                if (mt.find()) {
+                    try { m.zramPhysMb = (int) (Long.parseLong(mt.group(1).replace(",", "")) / 1024); } catch (Throwable ignored) {}
+                }
+            } else if (line.startsWith("KS:")) {
+                Matcher mt = Pattern.compile("([\\d.]+)%\\s+\\d+/kswapd0").matcher(line);
+                if (mt.find()) {
+                    try { m.kswapdPct = Double.parseDouble(mt.group(1)); } catch (Throwable ignored) {}
+                }
+            } else if (line.startsWith("TH:")) {
                 Matcher mt = Pattern.compile("Thermal Status:\\s*(\\d+)").matcher(line);
                 if (mt.find()) { try { m.thermal = Integer.parseInt(mt.group(1)); } catch (Throwable ignored) {} }
             } else if (line.startsWith("TMP:")) {
@@ -156,6 +190,10 @@ final class Monitor {
                 Matcher mp = Pattern.compile("TOTAL PSS:\\s*([\\d,]+)").matcher(line);
                 if (mp.find()) {
                     try { m.pss = (int) (Long.parseLong(mp.group(1).replace(",", "")) / 1024); } catch (Throwable ignored) {}
+                }
+                Matcher msw = Pattern.compile("TOTAL SWAP PSS:\\s*([\\d,]+)").matcher(line);
+                if (msw.find()) {
+                    try { m.gameSwapMb = (int) (Long.parseLong(msw.group(1).replace(",", "")) / 1024); } catch (Throwable ignored) {}
                 }
             } else if (line.startsWith("FREE:")) {
                 Matcher mf = Pattern.compile("Free RAM:\\s*([\\d,]+)K").matcher(line);
@@ -174,14 +212,19 @@ final class Monitor {
                 }
             }
         }
+        if (swapTotalKb > 0) {
+            long used = Math.max(0, swapTotalKb - swapFreeKb);
+            m.swapUsedMb = (int) (used / 1024);
+        }
     }
 
     static String csv(Muestra m) {
         return String.format(Locale.US,
-                "%s,%.1f,%d,%d,%.1f,%.2f,%.2f,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%.1f,%d,%d,%d,%d",
+                "%s,%.1f,%d,%d,%.1f,%.2f,%.2f,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%.1f,%d,%d,%d,%d,%d,%d,%d,%d,%.1f",
                 m.time, m.fpsAvg, (int) m.fpsMin, (int) m.fpsMax, m.fpsQueue, m.frameMed, m.frameP95, m.jank,
                 m.gpuLoadAvg, m.gpuLoadMax, m.gpuFreqAvg, m.gpuFreqMax, m.thermal,
-                m.tempCpu, m.tempGpu, m.tempSkin, m.battTemp10 / 10.0, m.pss, m.ramFree, m.activeHz, m.running);
+                m.tempCpu, m.tempGpu, m.tempSkin, m.battTemp10 / 10.0, m.pss, m.ramFree, m.activeHz, m.running,
+                m.swapUsedMb, m.zramPhysMb, m.gameSwapMb, m.memAvailMb, m.kswapdPct);
     }
 
     // Guarda el CSV en Descargas/WRBoost (API 29+) o en la carpeta externa de la app. Devuelve la ruta visible o null.

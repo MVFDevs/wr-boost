@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     private TextView permView, tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis, presetTitle, gamesNote, monState, anInfo;
     private LinearLayout statusPage, gamesPage, devicePage, monitorPage, analysisPage;
     private LinearLayout statusRowsBox, gamesBox, presetsBox, deviceBox, monBox, anRowsBox, anRecsBox;
-    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction, btnApplyNow;
+    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction, btnApplyNow, btnAnClose;
     private TextView applyHint;
     private final Map<String, View[]> anRows = new LinkedHashMap<>();
     private boolean analisisBusy = false;
@@ -222,9 +222,11 @@ public class MainActivity extends Activity {
         monBox = new LinearLayout(this);
         monBox.setOrientation(LinearLayout.VERTICAL);
         monitorPage.addView(monBox);
-        String[] monKeys = {"mon_fps", "mon_frame", "mon_gpu", "mon_thermal", "mon_temps", "mon_pss", "mon_ram", "mon_hz"};
+        String[] monKeys = {"mon_fps", "mon_frame", "mon_gpu", "mon_thermal", "mon_temps", "mon_pss", "mon_ram", "mon_hz",
+                "mon_swap", "mon_memavail", "mon_kswapd"};
         int[] monTitles = {R.string.mon_fps, R.string.mon_frame, R.string.mon_gpu, R.string.mon_thermal,
-                R.string.mon_temps, R.string.mon_pss, R.string.mon_ram, R.string.mon_hz};
+                R.string.mon_temps, R.string.mon_pss, R.string.mon_ram, R.string.mon_hz,
+                R.string.mon_swap, R.string.mon_memavail, R.string.mon_kswapd};
         for (int i = 0; i < monKeys.length; i++) {
             View[] arr = addCheckRow(monBox, monRows, monKeys[i], getString(monTitles[i]));
             setCheckRow(arr, ST_INFO, getString(R.string.none_dash));
@@ -249,6 +251,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams anBtnLp = lpBtn(dp(8));
         anBtnLp.topMargin = dp(8);
         analysisPage.addView(btnAnAction, anBtnLp);
+        btnAnClose = button(getString(R.string.btn_bg_apps), true);
+        btnAnClose.setBackground(bg(C_CARD, 10));
+        btnAnClose.setTextColor(C_AMBER);
+        btnAnClose.setVisibility(View.GONE);
+        btnAnClose.setOnClickListener(v -> showBgDialog());
+        analysisPage.addView(btnAnClose, lpBtn(dp(8)));
 
         setContentView(scroll);
         showTab(0);
@@ -798,6 +806,7 @@ public class MainActivity extends Activity {
         anRecsBox.removeAllViews();
         anAccionTipo = null;
         btnAnAction.setVisibility(View.GONE);
+        if (btnAnClose != null) btnAnClose.setVisibility(View.GONE);
         if (!r.hayDatos) {
             anInfo.setText(R.string.an_none);
             return;
@@ -828,6 +837,19 @@ public class MainActivity extends Activity {
             addAnRow("an_ram", getString(R.string.an_ram), r.ramMin >= 600 ? ST_OK : ST_BAD,
                     Math.round(r.ramMin) + " MB");
         }
+        if (r.swapUsedMax > 0 || r.gameSwapMax > 0) {
+            boolean swapOk = r.gameSwapMax < 300 && r.kswapdMax < 5.0 && (r.memAvailMin <= 0 || r.memAvailMin >= 600);
+            addAnRow("an_swap", getString(R.string.mon_swap), swapOk ? ST_OK : ST_BAD,
+                    fmtMb((int) Math.round(r.swapUsedMax)) + " \u00b7 " + fmtMb((int) Math.round(r.gameSwapMax)));
+            if (r.kswapdMax > 0) {
+                int kst = r.kswapdMax <= 2.0 ? ST_OK : (r.kswapdMax >= 5.0 ? ST_BAD : ST_INFO);
+                addAnRow("an_kswapd", getString(R.string.mon_kswapd), kst, String.format(Locale.US, "%.1f %%", r.kswapdMax));
+            }
+            if (r.memAvailMin > 0) {
+                addAnRow("an_memavail", getString(R.string.mon_memavail), r.memAvailMin >= 600 ? ST_OK : ST_BAD,
+                        fmtMb((int) Math.round(r.memAvailMin)));
+            }
+        }
         if (r.hz > 0) addAnRow("an_hz", getString(R.string.an_hz), ST_INFO, r.hz + " Hz");
 
         for (String rec : r.recomendaciones) {
@@ -847,6 +869,9 @@ public class MainActivity extends Activity {
             btnAnAction.setText(r.accionTexto);
             btnAnAction.setEnabled(true);
             btnAnAction.setVisibility(View.VISIBLE);
+        }
+        if (r.sugerirCerrarApps && btnAnClose != null) {
+            btnAnClose.setVisibility(View.VISIBLE);
         }
     }
 
@@ -934,6 +959,17 @@ public class MainActivity extends Activity {
         setCheckRow(monRows.get("mon_pss"), ST_INFO, m.pss > 0 ? m.pss + " MB" : getString(R.string.none_dash));
         setCheckRow(monRows.get("mon_ram"), ST_INFO, m.ramFree + " MB");
         setCheckRow(monRows.get("mon_hz"), ST_INFO, m.activeHz + " Hz");
+        boolean swapOk = m.gameSwapMb < 300 && m.kswapdPct < 5.0 && (m.memAvailMb == 0 || m.memAvailMb >= 600);
+        setCheckRow(monRows.get("mon_swap"), swapOk ? ST_OK : ST_BAD,
+                fmtMb(m.swapUsedMb) + " \u00b7 " + fmtMb(m.gameSwapMb));
+        setCheckRow(monRows.get("mon_memavail"), m.memAvailMb <= 0 ? ST_INFO : (m.memAvailMb >= 600 ? ST_OK : ST_BAD), fmtMb(m.memAvailMb));
+        setCheckRow(monRows.get("mon_kswapd"), m.kswapdPct <= 2.0 ? ST_OK : (m.kswapdPct >= 5.0 ? ST_BAD : ST_INFO),
+                String.format(Locale.US, "%.1f %%", m.kswapdPct));
+    }
+
+    private String fmtMb(int mb) {
+        if (mb >= 1024) return String.format(Locale.US, "%.1f GB", mb / 1024.0);
+        return mb + " MB";
     }
 
     private String thermalName(int t) {

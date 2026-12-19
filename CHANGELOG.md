@@ -9,6 +9,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
 - Spinner de carga (aparece si la acción tarda más de 1 s) en las acciones que usan Shizuku: aplicar perfil, aplicar recomendación, restaurar todo, activar/desactivar No molestar y cerrar apps de fondo.
 - Aviso al detener la grabación del monitor indicando ir a la pestaña **Análisis** para ver el resumen y las recomendaciones.
 - `CHANGELOG.md` para registrar los cambios de cada versión.
+- **Swap/memoria en el monitor**: nuevas métricas en vivo y en el CSV (`swap_used_mb`, `zram_phys_mb`, `game_swap_mb` = TOTAL SWAP PSS de Wild Rift, `mem_avail_mb`, `kswapd_pct`) y filas "Swap (sistema · juego)", "Memoria disponible" y "kswapd (presión de memoria)".
+- **Análisis**: muestra swap/memoria y agrega una recomendación de presión de memoria (swap del juego ≥ 300 MB, kswapd ≥ 5 % o memoria disponible < 600 MB) con acciones: botón directo **Cerrar apps de fondo**, reiniciar antes de jugar y bajar gráficos/efectos si persiste.
 
 ## [0.1.1] - 2026-12-19
 

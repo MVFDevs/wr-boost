@@ -125,6 +125,7 @@
     <string name="rec_ram">RAM libre baja (%1$s MB mínimo): usá "Cerrar apps de fondo" antes de jugar.</string>
     <string name="rec_few">Pocas muestras con Wild Rift en primer plano (%1$s). Grabá una partida completa desde Monitor → Iniciar grabación.</string>
     <string name="rec_no_fps">No se pudieron leer FPS del juego en esta grabación (atrace no devolvió RenderRate).</string>
+    <string name="rec_swap">Presión de memoria: swap del juego %1$s MB, swap total %2$s MB, kswapd %3$s %%, memoria disponible mín. %4$s MB. Acciones: tocá "Cerrar apps de fondo", reiniciá la tablet antes de jugar y, si sigue, bajá gráficos/efectos dentro de Wild Rift.</string>
     <string name="btn_bg_apps">Cerrar apps de fondo</string>
     <string name="bg_loading">Buscando apps pesadas en segundo plano…</string>
     <string name="btn_dnd_on">Activar No molestar</string>
@@ -161,6 +162,9 @@
     <string name="mon_pss">PSS del juego</string>
     <string name="mon_ram">RAM libre</string>
     <string name="mon_hz">Refresco activo</string>
+    <string name="mon_swap">Swap (sistema · juego)</string>
+    <string name="mon_memavail">Memoria disponible</string>
+    <string name="mon_kswapd">kswapd (presión de memoria)</string>
     <string name="mon_game_closed">Juego cerrado: abrí %1$s para medir FPS</string>
     <string name="thermal_0">normal</string>
     <string name="thermal_1">leve</string>

@@ -16,6 +16,7 @@ final class Analisis {
         int total = 0, enJuego = 0, conFps = 0;
         double fpsAvg = 0, fpsMin = 0, jankAvg = 0, gpuAvg = 0, gpuMax = 0;
         double skinMax = 0, cpuMax = 0, ramMin = 0, pssMax = 0, pctCalor = 0;
+        double swapUsedMax = 0, gameSwapMax = 0, kswapdMax = 0, memAvailMin = 0;
         int thermalMax = 0, hz = 0;
         int presetsUsados = 60;
         float escalaUsada = 0.70f;
@@ -24,6 +25,7 @@ final class Analisis {
         int accionPreset = 0;
         float accionEscala = 0f;
         String accionTexto = null;
+        boolean sugerirCerrarApps = false;
     }
 
     private Analisis() {}
@@ -67,6 +69,13 @@ final class Analisis {
                 m.ramFree = (int) d(col[18]);
                 m.activeHz = (int) d(col[19]);
                 m.running = (int) d(col[20]);
+                if (col.length >= 26) {
+                    m.swapUsedMb = (int) d(col[21]);
+                    m.zramPhysMb = (int) d(col[22]);
+                    m.gameSwapMb = (int) d(col[23]);
+                    m.memAvailMb = (int) d(col[24]);
+                    m.kswapdPct = d(col[25]);
+                }
                 out.add(m);
             }
         } catch (Throwable ignored) {}
@@ -142,6 +151,10 @@ final class Analisis {
                 sumHz += m.activeHz;
                 nHz++;
             }
+            if (m.swapUsedMb > r.swapUsedMax) r.swapUsedMax = m.swapUsedMb;
+            if (m.gameSwapMb > r.gameSwapMax) r.gameSwapMax = m.gameSwapMb;
+            if (m.kswapdPct > r.kswapdMax) r.kswapdMax = m.kswapdPct;
+            if (m.memAvailMb > 0 && (r.memAvailMin == 0 || m.memAvailMb < r.memAvailMin)) r.memAvailMin = m.memAvailMb;
             if (m.gpuLoadAvg > 0 || m.gpuLoadMax > 0) {
                 sumGpu += m.gpuLoadAvg;
                 if (m.gpuLoadMax > r.gpuMax) r.gpuMax = m.gpuLoadMax;
@@ -223,6 +236,12 @@ final class Analisis {
 
         if (r.ramMin > 0 && r.ramMin < 600) {
             r.recomendaciones.add(c.getString(R.string.rec_ram, String.valueOf(Math.round(r.ramMin))));
+        }
+        if (r.gameSwapMax >= 300 || r.kswapdMax >= 5.0 || (r.memAvailMin > 0 && r.memAvailMin < 600)) {
+            r.sugerirCerrarApps = true;
+            r.recomendaciones.add(c.getString(R.string.rec_swap,
+                    String.valueOf(Math.round(r.gameSwapMax)), String.valueOf(Math.round(r.swapUsedMax)),
+                    f1(r.kswapdMax), String.valueOf(Math.round(r.memAvailMin))));
         }
         return r;
     }

@@ -125,6 +125,7 @@
     <string name="rec_ram">Low free RAM (%1$s MB min): use "Close background apps" before playing.</string>
     <string name="rec_few">Few samples with Wild Rift in the foreground (%1$s). Record a full match from Monitor → Start recording.</string>
     <string name="rec_no_fps">Could not read game FPS from this recording (atrace returned no RenderRate).</string>
+    <string name="rec_swap">Memory pressure: game swap %1$s MB, total swap %2$s MB, kswapd %3$s %%, min available memory %4$s MB. Actions: tap "Close background apps", reboot the tablet before playing and, if it persists, lower graphics/effects inside Wild Rift.</string>
     <string name="btn_bg_apps">Close background apps</string>
     <string name="bg_loading">Looking for heavy background apps…</string>
     <string name="btn_dnd_on">Enable Do Not Disturb</string>
@@ -161,6 +162,9 @@
     <string name="mon_pss">Game PSS</string>
     <string name="mon_ram">Free RAM</string>
     <string name="mon_hz">Active refresh rate</string>
+    <string name="mon_swap">Swap (system · game)</string>
+    <string name="mon_memavail">Available memory</string>
+    <string name="mon_kswapd">kswapd (memory pressure)</string>
     <string name="mon_game_closed">Game closed: open %1$s to measure FPS</string>
     <string name="thermal_0">normal</string>
     <string name="thermal_1">light</string>
