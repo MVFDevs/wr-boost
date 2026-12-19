@@ -3,7 +3,7 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [0.1.2] - 2026-12-19
 
 ### Added
 - Spinner de carga (aparece si la acción tarda más de 1 s) en las acciones que usan Shizuku: aplicar perfil, aplicar recomendación, restaurar todo, activar/desactivar No molestar y cerrar apps de fondo.
