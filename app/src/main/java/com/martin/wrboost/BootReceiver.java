@@ -1,0 +1,24 @@
+package com.martin.wrboost;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+
+public class BootReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        final Context c = context.getApplicationContext();
+        new Thread(() -> {
+            try {
+                SharedPreferences prefs = c.getSharedPreferences(Cat.PREFS, Context.MODE_PRIVATE);
+                if (!prefs.getBoolean("applied", false) || !Sh.ready()) return;
+                String pkg = prefs.getString("lastGame", "");
+                int preset = prefs.getInt("lastPreset", 60);
+                float escala = prefs.getFloat("scale:" + pkg, Cat.escala(preset));
+                DeviceProfile dp = DeviceProfile.load(c);
+                Cat.aplicar(c, dp, pkg, preset, escala);
+            } catch (Throwable ignored) {}
+        }).start();
+    }
+}

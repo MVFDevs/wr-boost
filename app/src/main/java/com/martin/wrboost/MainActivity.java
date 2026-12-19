@@ -1,0 +1,1012 @@
+package com.martin.wrboost;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import rikka.shizuku.Shizuku;
+
+public class MainActivity extends Activity {
+    private static final int REQ_SHIZUKU = 4242;
+    private static final int ST_OK = 0, ST_BAD = 1, ST_INFO = 2;
+    private static final long MON_PERIOD_MS = 9000;
+
+    private static final int C_BG = 0xFF0E1116;
+    private static final int C_CARD = 0xFF161B22;
+    private static final int C_CARD_SEL = 0xFF1F2A3A;
+    private static final int C_TEXT = 0xFFE6EDF3;
+    private static final int C_MUTED = 0xFF8B949E;
+    private static final int C_GREEN = 0xFF3FB950;
+    private static final int C_RED = 0xFFF85149;
+    private static final int C_AMBER = 0xFFD29922;
+    private static final int C_ACCENT = 0xFF2F81F7;
+
+    private SharedPreferences prefs;
+    private DeviceProfile dp;
+    private List<Juegos.Juego> games = new ArrayList<>();
+    private String activeGame = "";
+    private int activePreset = 60;
+    private float escalaActiva = 0.70f;
+    private int tab = 0;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final Map<String, View[]> statusRows = new LinkedHashMap<>();
+    private final Map<String, View[]> monRows = new LinkedHashMap<>();
+    private final Set<String> presentIds = new HashSet<>();
+
+    private TextView permView, tabStatus, tabGames, tabDevice, tabMonitor, presetTitle, gamesNote, monState;
+    private LinearLayout statusPage, gamesPage, devicePage, monitorPage;
+    private LinearLayout statusRowsBox, gamesBox, presetsBox, deviceBox, monBox;
+    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon;
+    private boolean loading = false, evalBusy = false, requestedShizuku = false, lastReady = false;
+    private volatile boolean destroyed = false;
+    private boolean dndOn = false, sampleBusy = false, wasRecording = false;
+    private long lastSampleAt = 0;
+    private Monitor.Muestra lastMuestra, lastRendered;
+
+    private final Runnable ticker = new Runnable() {
+        @Override
+        public void run() {
+            tick();
+            handler.postDelayed(this, 1000);
+        }
+    };
+
+    private final Shizuku.OnBinderReceivedListener binderReceived = () -> runOnUiThread(this::onShizukuChanged);
+    private final Shizuku.OnBinderDeadListener binderDead = () -> runOnUiThread(this::onShizukuChanged);
+    private final Shizuku.OnRequestPermissionResultListener permResult = (code, grant) -> runOnUiThread(this::onShizukuChanged);
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(C_BG);
+        getWindow().setNavigationBarColor(C_BG);
+        prefs = getSharedPreferences(Cat.PREFS, MODE_PRIVATE);
+        activeGame = prefs.getString("activeGame", "");
+        activePreset = prefs.getInt("preset:" + activeGame, 60);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(C_BG);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(20);
+        root.setPadding(pad, dp(28), pad, dp(28));
+        scroll.addView(root);
+
+        root.addView(text(getString(R.string.title_app), C_TEXT, 22, true));
+
+        TextView sub = text(getString(R.string.subtitle), C_MUTED, 13, false);
+        sub.setPadding(0, dp(4), 0, dp(12));
+        root.addView(sub);
+
+        permView = text("", C_MUTED, 12, false);
+        permView.setLineSpacing(0, 1.15f);
+        permView.setPadding(0, 0, 0, dp(12));
+        root.addView(permView);
+
+        // Tabs
+        LinearLayout tabBar = new LinearLayout(this);
+        tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabStatus = tabView(R.string.tab_status, 0);
+        tabGames = tabView(R.string.tab_games, 1);
+        tabDevice = tabView(R.string.tab_device, 2);
+        tabMonitor = tabView(R.string.tab_monitor, 3);
+        tabBar.addView(tabStatus);
+        tabBar.addView(tabGames);
+        tabBar.addView(tabDevice);
+        tabBar.addView(tabMonitor);
+        LinearLayout.LayoutParams tabBarLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tabBarLp.setMargins(0, 0, 0, dp(12));
+        root.addView(tabBar, tabBarLp);
+
+        // Pages
+        statusPage = page();
+        gamesPage = page();
+        devicePage = page();
+        monitorPage = page();
+        root.addView(statusPage);
+        root.addView(gamesPage);
+        root.addView(devicePage);
+        root.addView(monitorPage);
+
+        // ---- Status page ----
+        btnApply = button(getString(R.string.btn_reapply), true);
+        btnApply.setOnClickListener(v -> confirmApply());
+        statusPage.addView(btnApply, lpBtn(dp(8)));
+
+        LinearLayout utilRow = new LinearLayout(this);
+        utilRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnBg = buttonSmall(getString(R.string.btn_bg_apps));
+        btnBg.setOnClickListener(v -> showBgDialog());
+        btnDnd = buttonSmall(getString(R.string.btn_dnd_on));
+        btnDnd.setOnClickListener(v -> toggleDnd());
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half.setMargins(0, 0, dp(4), 0);
+        utilRow.addView(btnBg, half);
+        LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        half2.setMargins(dp(4), 0, 0, 0);
+        utilRow.addView(btnDnd, half2);
+        statusPage.addView(utilRow, lpBtn(dp(8)));
+
+        btnRestore = button(getString(R.string.btn_restore), false);
+        btnRestore.setOnClickListener(v -> confirmRestore());
+        statusPage.addView(btnRestore, lpBtn(dp(16)));
+
+        statusPage.addView(section(getString(R.string.section_status)));
+        statusRowsBox = new LinearLayout(this);
+        statusRowsBox.setOrientation(LinearLayout.VERTICAL);
+        statusPage.addView(statusRowsBox);
+
+        // ---- Games page ----
+        gamesPage.addView(section(getString(R.string.section_games)));
+        gamesBox = new LinearLayout(this);
+        gamesBox.setOrientation(LinearLayout.VERTICAL);
+        gamesPage.addView(gamesBox);
+
+        presetTitle = section("");
+        gamesPage.addView(presetTitle);
+        presetsBox = new LinearLayout(this);
+        presetsBox.setOrientation(LinearLayout.VERTICAL);
+        gamesPage.addView(presetsBox);
+
+        gamesNote = text("", C_MUTED, 12, false);
+        gamesNote.setPadding(0, dp(8), 0, 0);
+        gamesNote.setLineSpacing(0, 1.15f);
+        gamesPage.addView(gamesNote);
+
+        // ---- Device page ----
+        devicePage.addView(section(getString(R.string.section_device)));
+        deviceBox = new LinearLayout(this);
+        deviceBox.setOrientation(LinearLayout.VERTICAL);
+        devicePage.addView(deviceBox);
+
+        // ---- Monitor page ----
+        monitorPage.addView(section(getString(R.string.section_monitor)));
+        btnMon = button(getString(R.string.mon_btn_start), true);
+        btnMon.setOnClickListener(v -> toggleRecording());
+        monitorPage.addView(btnMon, lpBtn(dp(8)));
+        monState = text("", C_MUTED, 13, false);
+        monState.setPadding(0, 0, 0, dp(12));
+        monitorPage.addView(monState);
+        monBox = new LinearLayout(this);
+        monBox.setOrientation(LinearLayout.VERTICAL);
+        monitorPage.addView(monBox);
+        String[] monKeys = {"mon_fps", "mon_frame", "mon_gpu", "mon_thermal", "mon_temps", "mon_pss", "mon_ram", "mon_hz"};
+        int[] monTitles = {R.string.mon_fps, R.string.mon_frame, R.string.mon_gpu, R.string.mon_thermal,
+                R.string.mon_temps, R.string.mon_pss, R.string.mon_ram, R.string.mon_hz};
+        for (int i = 0; i < monKeys.length; i++) {
+            View[] arr = addCheckRow(monBox, monRows, monKeys[i], getString(monTitles[i]));
+            setCheckRow(arr, ST_INFO, getString(R.string.none_dash));
+        }
+
+        setContentView(scroll);
+        showTab(0);
+
+        // Si el proceso murio mientras grababa, publicar el CSV pendiente en Descargas.
+        runBg(() -> {
+            final String[] rec = MonitorService.recover(getApplicationContext());
+            if (rec != null) {
+                runOnUiThread(() -> {
+                    if (!destroyed) {
+                        Toast.makeText(this, getString(R.string.mon_recovered, Integer.parseInt(rec[1]), rec[0]), Toast.LENGTH_LONG).show();
+                    }
+                });
+            }
+        });
+
+        Shizuku.addBinderReceivedListenerSticky(binderReceived);
+        Shizuku.addBinderDeadListener(binderDead);
+        Shizuku.addRequestPermissionResultListener(permResult);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handler.post(ticker);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        handler.removeCallbacks(ticker);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        destroyed = true;
+        Shizuku.removeBinderReceivedListener(binderReceived);
+        Shizuku.removeBinderDeadListener(binderDead);
+        Shizuku.removeRequestPermissionResultListener(permResult);
+        executor.shutdownNow();
+    }
+
+    private void runBg(Runnable r) {
+        if (destroyed) return;
+        try {
+            executor.execute(r);
+        } catch (Throwable ignored) {}
+    }
+
+    // ---------- helpers UI ----------
+
+    private int dp(int v) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, getResources().getDisplayMetrics()));
+    }
+
+    private TextView text(String s, int color, float sp, boolean bold) {
+        TextView tv = new TextView(this);
+        tv.setText(s);
+        tv.setTextColor(color);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+        if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
+        return tv;
+    }
+
+    private LinearLayout page() {
+        LinearLayout p = new LinearLayout(this);
+        p.setOrientation(LinearLayout.VERTICAL);
+        return p;
+    }
+
+    private TextView section(String label) {
+        TextView tv = text(label, C_MUTED, 11, true);
+        tv.setLetterSpacing(0.12f);
+        tv.setPadding(0, dp(16), 0, dp(8));
+        return tv;
+    }
+
+    private TextView tabView(int res, int idx) {
+        TextView tv = text(getString(res), C_MUTED, 15, true);
+        tv.setGravity(Gravity.CENTER);
+        tv.setPadding(dp(8), dp(10), dp(8), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(3), 0, dp(3), 0);
+        tv.setLayoutParams(lp);
+        tv.setOnClickListener(v -> showTab(idx));
+        return tv;
+    }
+
+    private LinearLayout.LayoutParams lpBtn(int bottom) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, bottom);
+        return lp;
+    }
+
+    private GradientDrawable bg(int color, float radiusDp) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp((int) radiusDp));
+        return g;
+    }
+
+    private Button button(String label, boolean primary) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(primary ? Color.WHITE : C_RED);
+        b.setBackground(bg(primary ? C_ACCENT : C_CARD, 10));
+        b.setPadding(dp(16), dp(12), dp(16), dp(12));
+        return b;
+    }
+
+    private Button buttonSmall(String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTextColor(C_AMBER);
+        b.setBackground(bg(C_CARD, 10));
+        b.setPadding(dp(10), dp(10), dp(10), dp(10));
+        return b;
+    }
+
+    private void showTab(int idx) {
+        tab = idx;
+        statusPage.setVisibility(idx == 0 ? View.VISIBLE : View.GONE);
+        gamesPage.setVisibility(idx == 1 ? View.VISIBLE : View.GONE);
+        devicePage.setVisibility(idx == 2 ? View.VISIBLE : View.GONE);
+        monitorPage.setVisibility(idx == 3 ? View.VISIBLE : View.GONE);
+        TextView[] tabs = {tabStatus, tabGames, tabDevice, tabMonitor};
+        for (int i = 0; i < tabs.length; i++) {
+            tabs[i].setBackground(i == idx ? bg(C_CARD_SEL, 8) : null);
+            tabs[i].setTextColor(i == idx ? C_TEXT : C_MUTED);
+        }
+        if (idx == 1) rebuildGames();
+        if (idx == 2) rebuildDevice();
+        if (idx == 3) {
+            lastSampleAt = 0;
+            updateMonState();
+        }
+    }
+
+    // ---------- estado / shizuku ----------
+
+    private void onShizukuChanged() {
+        if (Sh.ready() && !loading) loadProfile();
+        tick();
+    }
+
+    private void loadProfile() {
+        if (loading) return;
+        loading = true;
+        runBg(() -> {
+            final DeviceProfile p = DeviceProfile.load(this);
+            final List<Juegos.Juego> js = Juegos.listar(this);
+            runOnUiThread(() -> {
+                if (destroyed) return;
+                loading = false;
+                lastReady = Sh.ready();
+                dp = p;
+                games = js;
+                if (activeGame.isEmpty() || findGame(activeGame) == null) {
+                    activeGame = js.isEmpty() ? "" : js.get(0).pkg;
+                    prefs.edit().putString("activeGame", activeGame).apply();
+                }
+                activePreset = prefs.getInt("preset:" + activeGame, 60);
+                if (!Cat.presetSoportado(p, activePreset)) activePreset = 60;
+                escalaActiva = escalaEfectiva(p, activeGame, activePreset);
+                rebuildDevice();
+                rebuildGames();
+                resetStatusRows();
+                tick();
+                if (p.shizuku && !prefs.getBoolean("caps_shown", false)) {
+                    prefs.edit().putBoolean("caps_shown", true).apply();
+                    showCapsDialog(false);
+                }
+            });
+        });
+    }
+
+    private void showCapsDialog(boolean fresh) {
+        if (!Sh.ready() || dp == null) {
+            Toast.makeText(this, R.string.toast_apply_fail, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final String fg = activeGame;
+        final DeviceProfile base = dp;
+        runBg(() -> {
+            final DeviceProfile p = fresh ? DeviceProfile.load(this) : base;
+            final List<String> si = new ArrayList<>();
+            final List<String> no = new ArrayList<>();
+            Cat.capacidades(this, p, fg, si, no);
+            runOnUiThread(() -> {
+                if (fresh) {
+                    dp = p;
+                    rebuildDevice();
+                    tick();
+                }
+                StringBuilder sb = new StringBuilder();
+                sb.append(getString(R.string.cap_yes_header)).append('\n');
+                for (String s : si) sb.append("\u2713 ").append(s).append('\n');
+                if (!no.isEmpty()) {
+                    sb.append('\n').append(getString(R.string.cap_no_header)).append('\n');
+                    for (String s : no) sb.append("\u2717 ").append(s).append('\n');
+                }
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.cap_title)
+                        .setMessage(sb.toString().trim())
+                        .setPositiveButton(R.string.cap_ok, null)
+                        .show();
+            });
+        });
+    }
+
+    private Juegos.Juego findGame(String pkg) {
+        for (Juegos.Juego g : games) if (g.pkg.equals(pkg)) return g;
+        return null;
+    }
+
+    // Escala activa: la personalizada guardada para el juego si es una opcion valida del sistema; si no, la del preset.
+    private float escalaEfectiva(DeviceProfile p, String pkg, int preset) {
+        float def = Cat.escala(preset);
+        if (pkg == null || pkg.isEmpty() || !prefs.contains("scale:" + pkg)) return def;
+        float v = prefs.getFloat("scale:" + pkg, def);
+        if (p != null && p.downscaleOpciones.length > 0) {
+            for (float o : p.downscaleOpciones) if (Math.abs(o - v) < 0.001f) return v;
+            return def;
+        }
+        return v;
+    }
+
+    private void tick() {
+        if (destroyed) return;
+        boolean bind = Sh.binder();
+        boolean ready = Sh.ready();
+        if (bind && !ready && !requestedShizuku) {
+            requestedShizuku = true;
+            try {
+                Shizuku.requestPermission(REQ_SHIZUKU);
+            } catch (Throwable ignored) {}
+        }
+        if (ready && !lastReady && !loading) loadProfile();
+        if (!ready && lastReady) {
+            lastReady = false;
+            resetStatusRows();
+        }
+        lastReady = ready;
+
+        permView.setText(ready ? R.string.shizuku_ok : (bind ? R.string.shizuku_perm : R.string.shizuku_off));
+        permView.setTextColor(ready ? C_MUTED : C_AMBER);
+
+        if (dp != null && !evalBusy) {
+            evalBusy = true;
+            final DeviceProfile fdp = dp;
+            final String fg = activeGame;
+            final int fp = activePreset;
+            final float fs = escalaActiva;
+            runBg(() -> {
+                final List<Cat.Check> checks = Cat.evaluar(this, fdp, fg, fp, fs);
+                runOnUiThread(() -> {
+                    evalBusy = false;
+                    showChecks(checks);
+                });
+            });
+        }
+        maybeSample(ready);
+        syncMonitor();
+    }
+
+    private void resetStatusRows() {
+        statusRowsBox.removeAllViews();
+        statusRows.clear();
+        presentIds.clear();
+    }
+
+    private View[] addCheckRow(LinearLayout parent, Map<String, View[]> map, String key, String label) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(bg(C_CARD, 8));
+        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(4));
+
+        TextView icon = text("", C_GREEN, 16, true);
+        icon.setWidth(dp(26));
+        row.addView(icon);
+
+        TextView name = text(label, C_MUTED, 15, false);
+        row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView value = text("", C_TEXT, 15, true);
+        value.setGravity(Gravity.END);
+        row.addView(value);
+
+        parent.addView(row, lp);
+        View[] arr = new View[]{icon, value, row};
+        map.put(key, arr);
+        return arr;
+    }
+
+    private void setCheckRow(View[] arr, int state, String valueText) {
+        if (arr == null) return;
+        TextView icon = (TextView) arr[0];
+        TextView value = (TextView) arr[1];
+        int color;
+        if (state == ST_OK) {
+            icon.setText("\u2713");
+            color = C_GREEN;
+        } else if (state == ST_BAD) {
+            icon.setText("\u2717");
+            color = C_RED;
+        } else {
+            icon.setText("\u2022");
+            color = C_AMBER;
+        }
+        icon.setTextColor(color);
+        value.setText(valueText);
+    }
+
+    private void showChecks(List<Cat.Check> checks) {
+        presentIds.clear();
+        dndOn = false;
+        for (Cat.Check ch : checks) {
+            presentIds.add(ch.id);
+            if ("dnd".equals(ch.id) && ch.estado == Cat.OK) dndOn = true;
+            View[] arr = statusRows.get(ch.id);
+            if (arr == null) arr = addCheckRow(statusRowsBox, statusRows, ch.id, ch.titulo);
+            int st = ch.estado == Cat.OK ? ST_OK : (ch.estado == Cat.BAD ? ST_BAD : ST_INFO);
+            setCheckRow(arr, st, ch.valor);
+        }
+        for (Map.Entry<String, View[]> e : statusRows.entrySet()) {
+            e.getValue()[2].setVisibility(presentIds.contains(e.getKey()) ? View.VISIBLE : View.GONE);
+        }
+        btnDnd.setText(dndOn ? R.string.btn_dnd_off : R.string.btn_dnd_on);
+    }
+
+    // ---------- acciones utilitarias: apps de fondo y DND ----------
+
+    private void showBgDialog() {
+        if (!Sh.ready()) {
+            Toast.makeText(this, R.string.toast_apply_fail, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        btnBg.setEnabled(false);
+        final String fg = activeGame;
+        runBg(() -> {
+            final List<Fondo.App> apps = Fondo.listar(this, fg);
+            runOnUiThread(() -> {
+                btnBg.setEnabled(true);
+                if (apps.isEmpty()) {
+                    Toast.makeText(this, R.string.dlg_bg_empty, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                CharSequence[] items = new CharSequence[apps.size()];
+                final boolean[] checked = new boolean[apps.size()];
+                for (int i = 0; i < apps.size(); i++) {
+                    items[i] = apps.get(i).label + "  \u00b7  " + apps.get(i).mb + " MB";
+                    checked[i] = true;
+                }
+                new AlertDialog.Builder(this)
+                        .setTitle(R.string.dlg_bg_title)
+                        .setMultiChoiceItems(items, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                        .setPositiveButton(R.string.dlg_bg_ok, (d, w) -> {
+                            final List<String> pkgs = new ArrayList<>();
+                            int mb = 0;
+                            for (int i = 0; i < apps.size(); i++) {
+                                if (checked[i]) {
+                                    pkgs.add(apps.get(i).pkg);
+                                    mb += apps.get(i).mb;
+                                }
+                            }
+                            if (pkgs.isEmpty()) {
+                                Toast.makeText(this, R.string.toast_bg_none, Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            final int fmb = mb;
+                            runBg(() -> {
+                                Fondo.cerrar(pkgs);
+                                final String msg = getString(R.string.toast_bg_done, pkgs.size(), fmb);
+                                runOnUiThread(() -> {
+                                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                                    tick();
+                                });
+                            });
+                        })
+                        .setNegativeButton(R.string.dlg_cancel, null)
+                        .show();
+            });
+        });
+    }
+
+    private void toggleDnd() {
+        if (!Sh.ready()) {
+            Toast.makeText(this, R.string.toast_apply_fail, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final boolean turnOff = dndOn;
+        runBg(() -> {
+            Sh.shell(turnOff ? "cmd notification set_dnd off" : "cmd notification set_dnd priority");
+            runOnUiThread(this::tick);
+        });
+    }
+
+    // ---------- monitor ----------
+
+    private void toggleRecording() {
+        if (!Sh.ready()) {
+            Toast.makeText(this, R.string.mon_need_shizuku, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (!MonitorService.recording) {
+            if (android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 99);
+            }
+            lastRendered = null;
+            lastMuestra = null;
+            MonitorService.start(this);
+            btnMon.setText(R.string.mon_btn_stop);
+            updateMonState();
+        } else {
+            MonitorService.stop(this);
+        }
+    }
+
+    // Sincroniza la UI con el servicio de grabacion (que sigue muestreando aunque la app este en segundo plano).
+    private void syncMonitor() {
+        boolean rec = MonitorService.recording;
+        btnMon.setText(rec ? R.string.mon_btn_stop : R.string.mon_btn_start);
+        if (rec) {
+            Monitor.Muestra m = MonitorService.lastMuestra;
+            if (m != null && m != lastRendered) {
+                lastRendered = m;
+                lastMuestra = m;
+                renderMuestra(m);
+            }
+            monState.setText(getString(R.string.mon_recording, MonitorService.sampleCount));
+        } else if (wasRecording) {
+            String path = MonitorService.lastSavedPath;
+            String msg = path != null ? getString(R.string.mon_saved, path) : getString(R.string.mon_save_fail);
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+            updateMonState();
+        }
+        wasRecording = rec;
+    }
+
+    private void maybeSample(boolean ready) {
+        boolean want = ready && dp != null && !MonitorService.recording && tab == 3;
+        if (!want || sampleBusy) return;
+        long now = SystemClock.elapsedRealtime();
+        if (lastSampleAt != 0 && now - lastSampleAt < MON_PERIOD_MS) return;
+        sampleBusy = true;
+        lastSampleAt = now;
+        final String fg = activeGame;
+        runBg(() -> {
+            final Monitor.Muestra m = Monitor.muestrear(fg);
+            runOnUiThread(() -> {
+                sampleBusy = false;
+                if (m != null) {
+                    lastMuestra = m;
+                    lastRendered = m;
+                    renderMuestra(m);
+                    updateMonState();
+                }
+            });
+        });
+    }
+
+    private void renderMuestra(Monitor.Muestra m) {
+        if (m.fpsAvg > 0) {
+            boolean ok = m.fpsAvg >= Math.max(30, activePreset - 3);
+            setCheckRow(monRows.get("mon_fps"), ok ? ST_OK : ST_BAD,
+                    String.format(Locale.US, "%.1f (min %d / max %d)", m.fpsAvg, (int) m.fpsMin, (int) m.fpsMax));
+        } else {
+            setCheckRow(monRows.get("mon_fps"), ST_INFO, getString(R.string.none_dash));
+        }
+        if (m.frameMed > 0) {
+            setCheckRow(monRows.get("mon_frame"), m.jank <= 10 ? ST_OK : ST_BAD,
+                    String.format(Locale.US, "%.1f ms \u00b7 p95 %.1f \u00b7 %.1f%%", m.frameMed, m.frameP95, m.jank));
+        } else {
+            setCheckRow(monRows.get("mon_frame"), ST_INFO, getString(R.string.none_dash));
+        }
+        if (m.gpuLoadAvg > 0 || m.gpuFreqAvg > 0) {
+            setCheckRow(monRows.get("mon_gpu"), ST_INFO, m.gpuLoadAvg + "% \u00b7 " + m.gpuFreqAvg + " MHz");
+        } else {
+            setCheckRow(monRows.get("mon_gpu"), ST_INFO, getString(R.string.none_dash));
+        }
+        setCheckRow(monRows.get("mon_thermal"), m.thermal <= 1 ? ST_OK : ST_BAD, m.thermal + " \u00b7 " + thermalName(m.thermal));
+        setCheckRow(monRows.get("mon_temps"), ST_INFO, m.tempCpu + " \u00b7 " + m.tempGpu + " \u00b7 " + m.tempSkin + " \u00b0C");
+        setCheckRow(monRows.get("mon_pss"), ST_INFO, m.pss > 0 ? m.pss + " MB" : getString(R.string.none_dash));
+        setCheckRow(monRows.get("mon_ram"), ST_INFO, m.ramFree + " MB");
+        setCheckRow(monRows.get("mon_hz"), ST_INFO, m.activeHz + " Hz");
+    }
+
+    private String thermalName(int t) {
+        int res;
+        switch (t) {
+            case 0: res = R.string.thermal_0; break;
+            case 1: res = R.string.thermal_1; break;
+            case 2: res = R.string.thermal_2; break;
+            case 3: res = R.string.thermal_3; break;
+            case 4: res = R.string.thermal_4; break;
+            default: return String.valueOf(t);
+        }
+        return getString(res);
+    }
+
+    private void updateMonState() {
+        if (monState == null) return;
+        if (!Sh.ready()) {
+            monState.setText(R.string.mon_need_shizuku);
+            return;
+        }
+        if (MonitorService.recording) {
+            monState.setText(getString(R.string.mon_recording, MonitorService.sampleCount));
+            return;
+        }
+        if (lastMuestra != null && lastMuestra.running == 0) {
+            Juegos.Juego g = findGame(activeGame);
+            String label = g != null ? g.label : activeGame;
+            monState.setText(getString(R.string.mon_game_closed, label));
+        } else {
+            monState.setText(R.string.mon_idle);
+        }
+    }
+
+    // ---------- pagina juegos ----------
+
+    private void rebuildGames() {
+        gamesBox.removeAllViews();
+        if (games.isEmpty()) {
+            TextView empty = text(getString(R.string.no_games), C_MUTED, 13, false);
+            empty.setPadding(0, dp(4), 0, dp(4));
+            gamesBox.addView(empty);
+        } else {
+            for (Juegos.Juego g : games) gamesBox.addView(gameRow(g));
+        }
+        rebuildPresets();
+    }
+
+    private View gameRow(Juegos.Juego g) {
+        boolean sel = g.pkg.equals(activeGame);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable gd = bg(sel ? C_CARD_SEL : C_CARD, 8);
+        if (sel) gd.setStroke(dp(1), C_ACCENT);
+        row.setBackground(gd);
+        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(4));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(text(g.label, C_TEXT, 15, true));
+        col.addView(text(g.pkg, C_MUTED, 12, false));
+        row.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        int gp = prefs.getInt("preset:" + g.pkg, 60);
+        TextView right = text(getString(Cat.presetNombreRes(gp)), sel ? C_ACCENT : C_MUTED, 12, true);
+        row.addView(right);
+        row.setOnClickListener(v -> selectGame(g.pkg));
+        return row;
+    }
+
+    private void selectGame(String pkg) {
+        activeGame = pkg;
+        prefs.edit().putString("activeGame", pkg).apply();
+        activePreset = prefs.getInt("preset:" + pkg, 60);
+        if (!Cat.presetSoportado(dp, activePreset)) activePreset = 60;
+        escalaActiva = escalaEfectiva(dp, pkg, activePreset);
+        lastMuestra = null;
+        rebuildGames();
+        resetStatusRows();
+        tick();
+        updateMonState();
+    }
+
+    private void rebuildPresets() {
+        presetsBox.removeAllViews();
+        Juegos.Juego g = findGame(activeGame);
+        if (g == null || dp == null) {
+            presetTitle.setVisibility(View.GONE);
+            gamesNote.setVisibility(View.GONE);
+            return;
+        }
+        presetTitle.setVisibility(View.VISIBLE);
+        gamesNote.setVisibility(View.VISIBLE);
+        presetTitle.setText(getString(R.string.section_presets, g.label));
+        gamesNote.setText(dp.cmdGame ? R.string.note_preset_start : R.string.note_ingame);
+
+        for (int p : Cat.PRESETS) {
+            final int preset = p;
+            boolean supported = Cat.presetSoportado(dp, preset);
+            boolean selected = preset == activePreset;
+            String detail = supported
+                    ? getString(R.string.preset_detail, preset, Cat.fmtEscala(Cat.escala(preset)), Cat.uiHz(dp, preset))
+                    : getString(R.string.preset_unsupported, dp.panelMaxHz);
+            Button b = new Button(this);
+            b.setAllCaps(false);
+            b.setText(getString(Cat.presetNombreRes(preset)) + "\n" + detail);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            b.setTypeface(Typeface.DEFAULT_BOLD);
+            b.setTextColor(selected ? Color.WHITE : (supported ? C_TEXT : C_MUTED));
+            b.setBackground(bg(selected ? C_ACCENT : (supported ? C_CARD : 0xFF11151B), 10));
+            b.setEnabled(supported);
+            b.setPadding(dp(14), dp(10), dp(14), dp(10));
+            b.setOnClickListener(v -> {
+                activePreset = preset;
+                prefs.edit().putInt("preset:" + activeGame, preset).remove("scale:" + activeGame).apply();
+                escalaActiva = Cat.escala(preset);
+                lastMuestra = null;
+                rebuildGames();
+                resetStatusRows();
+                tick();
+                updateMonState();
+            });
+            presetsBox.addView(b, lpBtn(dp(6)));
+        }
+
+        // Barra de escalado: solo con los valores que el sistema acepta para --downscale.
+        if (dp.cmdGameInterventions && dp.downscaleOpciones.length > 1) {
+            final float[] opts = dp.downscaleOpciones;
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setBackground(bg(C_CARD, 10));
+            box.setPadding(dp(14), dp(12), dp(14), dp(12));
+            LinearLayout.LayoutParams boxLp = lpBtn(dp(6));
+            boxLp.topMargin = dp(6);
+
+            LinearLayout head = new LinearLayout(this);
+            head.setOrientation(LinearLayout.HORIZONTAL);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            head.addView(text(getString(R.string.scale_title), C_MUTED, 14, false),
+                    new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+            final TextView val = text("", C_TEXT, 15, true);
+            head.addView(val);
+            box.addView(head);
+
+            SeekBar sb = new SeekBar(this);
+            sb.setMax(opts.length - 1);
+            int idx = 0;
+            for (int i = 0; i < opts.length; i++) {
+                if (Math.abs(opts[i] - escalaActiva) < 0.001f) idx = i;
+            }
+            sb.setProgress(idx);
+            val.setText(getString(R.string.scale_value, Cat.fmtEscala(opts[idx]), Math.round(opts[idx] * 100)));
+            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    escalaActiva = opts[progress];
+                    val.setText(getString(R.string.scale_value, Cat.fmtEscala(escalaActiva), Math.round(escalaActiva * 100)));
+                    if (fromUser) {
+                        prefs.edit().putFloat("scale:" + activeGame, escalaActiva).apply();
+                        lastMuestra = null;
+                        resetStatusRows();
+                        tick();
+                    }
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar seekBar) {}
+
+                @Override
+                public void onStopTrackingTouch(SeekBar seekBar) {
+                    rebuildGames();
+                }
+            });
+            box.addView(sb);
+
+            float paso = opts.length > 1 ? opts[1] - opts[0] : 0.05f;
+            TextView rango = text(getString(R.string.scale_range,
+                    Cat.fmtEscala(opts[0]), Cat.fmtEscala(opts[opts.length - 1]), Cat.fmtEscala(paso)), C_MUTED, 12, false);
+            box.addView(rango);
+            presetsBox.addView(box, boxLp);
+        }
+    }
+
+    // ---------- pagina equipo ----------
+
+    private void rebuildDevice() {
+        deviceBox.removeAllViews();
+        if (dp == null) return;
+        String skin;
+        switch (dp.oem) {
+            case "OPLUS": skin = getString(R.string.skin_oplus); break;
+            case "XIAOMI": skin = getString(R.string.skin_xiaomi); break;
+            case "SAMSUNG": skin = getString(R.string.skin_samsung); break;
+            case "GOOGLE": skin = getString(R.string.skin_google); break;
+            default: skin = getString(R.string.skin_aosp);
+        }
+        addInfoRow(getString(R.string.dev_model), dp.model);
+        addInfoRow(getString(R.string.dev_oem), skin + " \u00b7 " + dp.manufacturer);
+        addInfoRow(getString(R.string.dev_soc), dp.soc);
+        addInfoRow(getString(R.string.dev_ram), getString(R.string.ram_format, dp.ramMb));
+        addInfoRow(getString(R.string.dev_android), getString(R.string.android_format, dp.androidRel, dp.sdk));
+        addInfoRow(getString(R.string.dev_panel), getString(R.string.panel_format, dp.panelMaxHz));
+        StringBuilder modes = new StringBuilder();
+        for (int hz : dp.panelHz) {
+            if (modes.length() > 0) modes.append(", ");
+            modes.append(hz);
+        }
+        addInfoRow(getString(R.string.dev_modes), modes.length() > 0 ? modes + " Hz" : getString(R.string.val_na));
+        addInfoRow(getString(R.string.dev_active), getString(R.string.active_format, dp.activeHz));
+        String capUnknown = getString(R.string.cap_unknown);
+        String yes = getString(R.string.cap_yes), no = getString(R.string.cap_no);
+        addInfoRow(getString(R.string.dev_cap_game), !dp.shizuku ? capUnknown : (dp.cmdGame ? yes : no));
+        addInfoRow(getString(R.string.dev_cap_interv), !dp.shizuku ? capUnknown : (dp.cmdGameInterventions ? yes : no));
+        addInfoRow(getString(R.string.dev_cap_match), !dp.shizuku ? capUnknown : (dp.matchContent ? yes : no));
+        addInfoRow(getString(R.string.dev_cap_dnd), !dp.shizuku ? capUnknown : (dp.dnd ? yes : no));
+        addInfoRow(getString(R.string.dev_cap_atrace), !dp.shizuku ? capUnknown : (dp.atraceGfx ? yes : no));
+        addInfoRow(getString(R.string.dev_cap_thermal), !dp.shizuku ? capUnknown : (dp.thermal ? yes : no));
+        addInfoRow(getString(R.string.dev_games), String.valueOf(games.size()));
+
+        Button btnCaps = buttonSmall(getString(R.string.btn_caps));
+        btnCaps.setOnClickListener(v -> showCapsDialog(true));
+        deviceBox.addView(btnCaps, lpBtn(dp(10)));
+    }
+
+    private void addInfoRow(String label, String value) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(bg(C_CARD, 8));
+        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0, 0, 0, dp(4));
+        row.addView(text(label, C_MUTED, 14, false), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView v = text(value, C_TEXT, 14, true);
+        v.setGravity(Gravity.END);
+        row.addView(v);
+        deviceBox.addView(row, lp);
+    }
+
+    // ---------- aplicar / restaurar ----------
+
+    private void confirmApply() {
+        if (dp == null) return;
+        if (!Sh.ready()) {
+            Toast.makeText(this, R.string.toast_apply_fail, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String presetName = getString(Cat.presetNombreRes(activePreset));
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.dlg_apply_title)
+                .setMessage(getString(R.string.dlg_apply_msg, presetName))
+                .setPositiveButton(R.string.dlg_yes_apply, (d, w) -> doApply())
+                .setNegativeButton(R.string.dlg_cancel, null)
+                .show();
+    }
+
+    private void doApply() {
+        btnApply.setEnabled(false);
+        final DeviceProfile fdp = dp;
+        final String fg = activeGame;
+        final int fp = activePreset;
+        final float fs = escalaActiva;
+        runBg(() -> {
+            final boolean ok = Cat.aplicar(this, fdp, fg, fp, fs);
+            final boolean conJuego = ok && fdp != null && fdp.cmdGame && fg != null && !fg.isEmpty();
+            final int msgRes = ok ? (conJuego ? R.string.toast_applied : R.string.toast_applied_sys) : R.string.toast_apply_fail;
+            final String msg = getString(msgRes);
+            runOnUiThread(() -> {
+                btnApply.setEnabled(true);
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                tick();
+            });
+        });
+    }
+
+    private void confirmRestore() {
+        if (!Sh.ready()) {
+            Toast.makeText(this, R.string.toast_restore_fail, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.dlg_restore_title)
+                .setMessage(R.string.dlg_restore_msg)
+                .setPositiveButton(R.string.dlg_yes_restore, (d, w) -> doRestore())
+                .setNegativeButton(R.string.dlg_cancel, null)
+                .show();
+    }
+
+    private void doRestore() {
+        btnRestore.setEnabled(false);
+        runBg(() -> {
+            final boolean ok = Cat.restaurar(this);
+            final String msg = getString(ok ? R.string.toast_restored : R.string.toast_restore_fail);
+            runOnUiThread(() -> {
+                btnRestore.setEnabled(true);
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                tick();
+            });
+        });
+    }
+}

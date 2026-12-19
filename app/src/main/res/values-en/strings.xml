@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WR Boost</string>
+    <string name="title_app">WR Boost · Optimizer</string>
+    <string name="subtitle">Live status (updates every second)</string>
+    <string name="tab_status">Status</string>
+    <string name="tab_games">Games</string>
+    <string name="tab_device">Device</string>
+
+    <string name="shizuku_ok">Shizuku: connected (can read and apply everything)</string>
+    <string name="shizuku_perm">Shizuku: connected, permission missing</string>
+    <string name="shizuku_off">Shizuku: not connected — open Shizuku and enable Wireless debugging</string>
+
+    <string name="btn_reapply">Re-apply profile</string>
+    <string name="btn_restore">Restore all</string>
+
+    <string name="section_status">STATUS</string>
+    <string name="section_games">COMPATIBLE GAME</string>
+    <string name="section_presets">PROFILE FOR %1$s</string>
+    <string name="section_device">DEVICE &amp; CAPABILITIES</string>
+    <string name="no_games">Wild Rift (com.riotgames.league.wildrift) is not installed on this device.</string>
+
+    <string name="preset_60">Stable 60</string>
+    <string name="preset_90">Smooth 90</string>
+    <string name="preset_120">Max 120</string>
+    <string name="preset_detail">%1$d fps · scale %2$s · UI %3$d Hz</string>
+    <string name="preset_unsupported">Not supported by panel (%1$d Hz max)</string>
+    <string name="note_preset_start">The preset is a starting point; validate it by measuring a real match.</string>
+    <string name="scale_title">Resolution scale</string>
+    <string name="scale_value">%1$s · %2$d %%</string>
+    <string name="scale_range">Valid system range: %1$s to %2$s (step %3$s)</string>
+    <string name="note_ingame">On this device FPS and graphics settings are changed inside the game; the app only applies system settings.</string>
+
+    <string name="row_wait">Start Shizuku to see status</string>
+    <string name="row_red">Background Wi-Fi/BT scanning</string>
+    <string name="row_mobile">Mobile data always active</string>
+    <string name="row_anim">Animations 0.5x</string>
+    <string name="row_match">Match refresh rate to game</string>
+    <string name="row_refresh">System refresh rate</string>
+    <string name="row_shelf">Shelf (Assistant Space)</string>
+    <string name="row_esports">Esports network</string>
+    <string name="row_hp">High performance mode</string>
+    <string name="row_game">Selected game</string>
+    <string name="row_game_mode">Game mode (Game Space)</string>
+    <string name="row_game_cfg">Game config (fps · scale)</string>
+    <string name="row_game_ingame">In-game settings (FPS/graphics)</string>
+    <string name="row_game_gs_none">Game Space: no profile for this game</string>
+
+    <string name="val_off">off</string>
+    <string name="val_on">on</string>
+    <string name="val_manual">manual</string>
+    <string name="val_na">n/a</string>
+    <string name="val_no_override">no override</string>
+    <string name="val_choose_game">pick a game</string>
+
+    <string name="dlg_apply_title">Apply profile</string>
+    <string name="dlg_apply_msg">The \"%1$s\" profile will be applied to the system and the selected game. Original values are saved so they can be restored.</string>
+    <string name="dlg_restore_title">Restore all</string>
+    <string name="dlg_restore_msg">Settings will be restored to their original values (saved before the first apply).</string>
+    <string name="dlg_yes_apply">Apply</string>
+    <string name="dlg_yes_restore">Restore</string>
+    <string name="dlg_cancel">Cancel</string>
+
+    <string name="toast_applied">Profile applied (system + game)</string>
+    <string name="toast_applied_sys">Profile applied (system only)</string>
+    <string name="toast_apply_fail">Could not apply: Shizuku not connected</string>
+    <string name="toast_restored">Settings restored</string>
+    <string name="toast_restore_fail">Could not restore: Shizuku not connected</string>
+
+    <string name="dev_model">Model</string>
+    <string name="dev_oem">Manufacturer / skin</string>
+    <string name="dev_soc">SoC</string>
+    <string name="dev_ram">RAM</string>
+    <string name="dev_android">Android</string>
+    <string name="dev_panel">Panel</string>
+    <string name="dev_modes">Panel modes</string>
+    <string name="dev_active">Active refresh rate</string>
+    <string name="dev_cap_game">cmd game (Game Space)</string>
+    <string name="dev_cap_atrace">atrace gfx</string>
+    <string name="dev_cap_thermal">Thermal</string>
+    <string name="dev_games">Detected games</string>
+
+    <string name="cap_yes">supported</string>
+    <string name="cap_no">not supported</string>
+    <string name="cap_unknown">requires Shizuku</string>
+    <string name="ram_format">%1$d MB</string>
+    <string name="android_format">%1$s (API %2$d)</string>
+    <string name="panel_format">%1$d Hz max</string>
+    <string name="active_format">%1$d Hz</string>
+    <string name="hz_join">%1$d Hz</string>
+    <string name="skin_oplus">OxygenOS / ColorOS</string>
+    <string name="skin_xiaomi">HyperOS / MIUI</string>
+    <string name="skin_samsung">One UI</string>
+    <string name="skin_google">Android</string>
+    <string name="skin_aosp">Generic Android</string>
+    <string name="none_dash">—</string>
+
+    <string name="tab_monitor">Monitor</string>
+    <string name="btn_bg_apps">Background apps…</string>
+    <string name="btn_dnd_on">Enable Do Not Disturb</string>
+    <string name="btn_dnd_off">Disable Do Not Disturb</string>
+    <string name="row_dnd">Do Not Disturb (DND)</string>
+    <string name="dlg_bg_title">Close background apps</string>
+    <string name="dlg_bg_ok">Close</string>
+    <string name="dlg_bg_empty">No heavy background apps detected</string>
+    <string name="toast_bg_done">%1$d apps closed (~%2$d MB freed)</string>
+    <string name="toast_bg_none">No app selected</string>
+
+    <string name="section_monitor">LIVE MONITOR</string>
+    <string name="mon_btn_start">Start recording</string>
+    <string name="mon_btn_stop">Stop and save CSV</string>
+    <string name="mon_idle">Not recording · sampling every 10 s</string>
+    <string name="mon_recording">Recording… %1$d samples</string>
+    <string name="mon_saved">CSV saved to %1$s</string>
+    <string name="mon_recovered">Recovered an unfinished recording (%1$d samples): %2$s</string>
+    <string name="mon_channel">Monitor</string>
+    <string name="mon_notif_title">WR Boost · Recording monitor</string>
+    <string name="mon_notif_text">Tap to return to the app</string>
+    <string name="mon_save_fail">Could not save CSV</string>
+    <string name="mon_need_shizuku">Start Shizuku to monitor</string>
+    <string name="mon_fps">FPS (RenderRate)</string>
+    <string name="mon_frame">Frame pacing (median · p95 · jank)</string>
+    <string name="mon_gpu">GPU (load · freq)</string>
+    <string name="mon_thermal">Thermal status</string>
+    <string name="mon_temps">Temperatures (CPU · GPU · Skin)</string>
+    <string name="mon_pss">Game PSS</string>
+    <string name="mon_ram">Free RAM</string>
+    <string name="mon_hz">Active refresh rate</string>
+    <string name="mon_game_closed">Game closed: open %1$s to measure FPS</string>
+    <string name="thermal_0">normal</string>
+    <string name="thermal_1">light</string>
+    <string name="thermal_2">moderate</string>
+    <string name="thermal_3">severe</string>
+    <string name="thermal_4">critical</string>
+
+    <string name="btn_caps">See what can be done here</string>
+    <string name="cap_title">What can be done on this device</string>
+    <string name="cap_yes_header">Available:</string>
+    <string name="cap_no_header">Not available:</string>
+    <string name="cap_ok">Got it</string>
+    <string name="cap_game_full">Game Space: fps, scale and custom mode (cmd game)</string>
+    <string name="cap_game_mode_only">Game Space: mode switching only (no fps/scale)</string>
+    <string name="cap_game_interv_no">Game Space: fps and scale (--fps / --downscale): not supported</string>
+    <string name="cap_game_full_no">In-game fps/scale settings (cmd game): not supported; change FPS and graphics inside the game</string>
+    <string name="cap_game_custom">Game Space: custom mode for the selected game</string>
+    <string name="cap_game_custom_no_game">Game Space: custom mode not available for this game</string>
+    <string name="cap_game_custom_no">Game Space: custom mode not supported</string>
+    <string name="cap_match">Match panel refresh rate to game</string>
+    <string name="cap_match_no">Match panel refresh rate to game: not supported</string>
+    <string name="cap_refresh">System refresh rate (min/peak) and animations</string>
+    <string name="cap_refresh_no">System-configurable refresh rate (Android 11+ required): not supported</string>
+    <string name="cap_oplus">Oplus extras: Shelf, esports network, high performance</string>
+    <string name="cap_oplus_no">Oplus extras (Shelf, esports network, high performance): not applicable on this vendor</string>
+    <string name="cap_bg">Close background apps and live status</string>
+    <string name="cap_dnd">Do Not Disturb (DND)</string>
+    <string name="cap_dnd_no">Do Not Disturb (DND): not supported</string>
+    <string name="cap_monitor">FPS and frame pacing monitor (atrace)</string>
+    <string name="cap_monitor_no">Automatic FPS monitor (atrace): not supported; use the in-game counter</string>
+    <string name="cap_thermal">Temperatures and thermal status</string>
+    <string name="cap_thermal_no">Thermal status: not supported</string>
+    <string name="cap_backup">Backup and restore settings</string>
+    <string name="row_game_no_custom">This game does not support custom mode in Game Space</string>
+    <string name="row_game_no_interv">fps + scale: not supported on this device</string>
+    <string name="dev_cap_interv">fps + scale (--fps / --downscale)</string>
+    <string name="dev_cap_match">Match content frame rate</string>
+    <string name="dev_cap_dnd">DND (set_dnd)</string>
+</resources>
