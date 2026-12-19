@@ -96,11 +96,12 @@
     <string name="none_dash">—</string>
 
     <string name="tab_monitor">Monitor</string>
-    <string name="btn_bg_apps">Background apps…</string>
+    <string name="btn_bg_apps">Close background apps</string>
+    <string name="bg_loading">Looking for heavy background apps…</string>
     <string name="btn_dnd_on">Enable Do Not Disturb</string>
     <string name="btn_dnd_off">Disable Do Not Disturb</string>
     <string name="row_dnd">Do Not Disturb (DND)</string>
-    <string name="dlg_bg_title">Close background apps</string>
+    <string name="dlg_bg_title">Background apps</string>
     <string name="dlg_bg_ok">Close</string>
     <string name="dlg_bg_empty">No heavy background apps detected</string>
     <string name="toast_bg_done">%1$d apps closed (~%2$d MB freed)</string>

@@ -15,6 +15,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
@@ -556,11 +557,27 @@ public class MainActivity extends Activity {
             return;
         }
         btnBg.setEnabled(false);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(dp(24), dp(20), dp(24), dp(20));
+        box.addView(new ProgressBar(this));
+        TextView loadTv = text(getString(R.string.bg_loading), C_TEXT, 14, false);
+        LinearLayout.LayoutParams loadLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        loadLp.setMargins(dp(16), 0, 0, 0);
+        box.addView(loadTv, loadLp);
+        final AlertDialog loading = new AlertDialog.Builder(this).setView(box).setCancelable(false).create();
+        loading.show();
         final String fg = activeGame;
         runBg(() -> {
             final List<Fondo.App> apps = Fondo.listar(this, fg);
             runOnUiThread(() -> {
                 btnBg.setEnabled(true);
+                try {
+                    loading.dismiss();
+                } catch (Throwable ignored) {}
+                if (destroyed) return;
                 if (apps.isEmpty()) {
                     Toast.makeText(this, R.string.dlg_bg_empty, Toast.LENGTH_SHORT).show();
                     return;

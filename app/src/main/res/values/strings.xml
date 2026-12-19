@@ -96,11 +96,12 @@
     <string name="none_dash">—</string>
 
     <string name="tab_monitor">Monitor</string>
-    <string name="btn_bg_apps">Apps de fondo…</string>
+    <string name="btn_bg_apps">Cerrar apps de fondo</string>
+    <string name="bg_loading">Buscando apps pesadas en segundo plano…</string>
     <string name="btn_dnd_on">Activar No molestar</string>
     <string name="btn_dnd_off">Desactivar No molestar</string>
     <string name="row_dnd">No molestar (DND)</string>
-    <string name="dlg_bg_title">Cerrar apps de fondo</string>
+    <string name="dlg_bg_title">Apps en segundo plano</string>
     <string name="dlg_bg_ok">Cerrar</string>
     <string name="dlg_bg_empty">No se detectaron apps pesadas en segundo plano</string>
     <string name="toast_bg_done">%1$d apps cerradas (~%2$d MB liberados)</string>
