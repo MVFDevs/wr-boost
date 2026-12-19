@@ -1,48 +1,112 @@
-# WR Boost (`com.martin.wrboost`)
+# WR Boost
 
-App Android (Java, Shizuku, sin root) para detectar el dispositivo y optimizar juegos con acciones reversibles.
-Diseño completo en `DISENO.md`.
+**WR Boost** es una app Android que ayuda a optimizar el teléfono y **Wild Rift** para tener un rendimiento más estable (FPS más parejos, menos calor y menos consumo de fondo), **sin root** y **sin romper la funcionalidad del teléfono**.
 
-## Estado: Fases 0–2 (completadas y probadas en OnePlus Pad OPD2203 con OxygenOS 16 y Xiaomi 14T con HyperOS 3.0 / Android 16)
+Funciona en **cualquier teléfono o tablet Android** (Android 8.0 o superior): la app analiza el equipo, detecta qué opciones soporta realmente y ofrece solo las que puede aplicar, explicando antes qué se puede hacer y qué no en ese dispositivo. No requiere desbloquear el bootloader ni modificar particiones.
 
-Probado en Xiaomi 14T (MT6897, 12 GB, panel 144 Hz): detecta OEM/Xiaomi, `cmd game` con fps+escala+modo custom funciona (el resto de acciones Oplus no aparecen y el aviso de capacidades las lista como "No disponible"). En HyperOS, para instalar por ADB y para Shizuku/inyección de entrada hay que activar en Opciones de desarrollador "Instalar vía USB" y "Depuración USB (ajustes de seguridad)"; Shizuku se puede iniciar desde PC con el comando de "Ver comando" (`adb shell <ruta>/lib/arm64/libshizuku.so`).
+> Proyecto no oficial: no está afiliado a Riot Games, OnePlus, Xiaomi, Motorola ni al equipo de Shizuku. Wild Rift es una marca de Riot Games.
 
-Probado en Motorola Moto G Power 2022 (MT6765 Helio G37, ~4 GB RAM, Android 11 / API 30, panel 720x1600 90/60 Hz): sin `cmd game` (no existe el servicio en Android 11) ni match-content-rate; la app muestra solo acciones genéricas (escaneo Wi-Fi/BT, datos móviles, animaciones, refresco min/peak 90, DND, apps de fondo, monitor/térmico, backup) y oculta las filas de juego/escala/refresco no soportadas. En Android 11 los ajustes de FPS/gráficos de Wild Rift se cambian dentro del juego. Shizuku se inició por ADB con el comando de "Ver comando".
+---
 
-Incluye:
-- **Estado**: checks en vivo (escaneo Wi-Fi/BT, datos móviles, animaciones 0,5x, match-content-rate, refresco del sistema, Shelf, red esports, alto rendimiento, DND, modo y config de Game Space del juego elegido) + **Re-aplicar perfil**, **Restaurar todo**, **Apps de fondo…** y **Activar/Desactivar No molestar**.
-- **Apps de fondo**: lista las apps con icono en el launcher que consumen más RAM en segundo plano (top PSS, excluye sistema, launcher, teclado, juego elegido, Shizuku, Game Space/Asistente de juegos y app propia), con selección múltiple y `am force-stop`.
-- **DND**: `cmd notification set_dnd priority|off` (se muestra como fila informativa y botón; no forma parte del preset).
-- **Juego**: la app trabaja únicamente con **Wild Rift** (`com.riotgames.league.wildrift`); si no está instalado lo indica y solo aplica ajustes del sistema. Presets **Estable 60 / Fluido 90 / Máximo 120** según panel (fps, escala, Hz de UI).
-- **Barra de escalado de resolución**: lee las opciones válidas de `cmd game help` (`--downscale [...]`, p.ej. 0.30–0.90 en pasos de 0.05) y la muestra solo si el equipo soporta `--fps`/`--downscale`; el mínimo de la barra es el mínimo válido del sistema. Escala personalizada por juego; elegir un preset la vuelve a la escala por defecto del preset (0.70 / 0.65 / 0.60).
-- **Equipo**: modelo, OEM/skin, SoC, RAM, Android, panel (Hz máx. y modos), refresco activo, capacidades (`cmd game`, `atrace gfx`, térmico) y juegos detectados.
-- **Backup/rollback**: guarda el valor original la primera vez (settings + estado de Game Space + match-content-frame-rate) y "Restaurar todo" lo devuelve tal cual.
-- **Monitor**: FPS (RenderRate), frame pacing (mediana/p95/jank), GPU (carga y frecuencia), térmico, temperaturas CPU/GPU/Skin, PSS del juego, RAM libre y refresco activo; muestreo cada ~10 s (atrace 1 s, igual que el monitor PC); grabación a CSV en `Descargas/WRBoost/wrboost_AAAAMMDD_HHMMSS.csv` (API 29+) con columnas equivalentes a `monitor_wildrift.ps1`.
-  - La **grabación** corre en un **servicio en primer plano** (`MonitorService`, notificación "WR Boost · Grabando monitor"): sigue muestreando con el juego en primer plano y escribe cada fila al archivo pendiente interno; al detener publica el CSV en Descargas. Si el proceso igual muere (p. ej. `force-stop`), al reabrir la app publica automáticamente la grabación pendiente en Descargas y avisa cuántas muestras recuperó.
-- **BootReceiver**: al reiniciar re-aplica el último perfil si Shizuku ya está activo (normalmente Shizuku arranca después, así que suele requerir abrir la app y tocar Re-aplicar).
-- **ES/EN** (`res/values/strings.xml` español por defecto, `res/values-en/strings.xml` inglés).
+## Qué hace
 
-Pendiente: acciones específicas Xiaomi/Samsung, validar camino genérico en Android sin Oplus, y prueba del monitor/FPS con una partida real.
+- **Optimiza el sistema del teléfono**: ajusta el refresco de pantalla, animaciones, escaneo Wi-Fi/Bluetooth en segundo plano, datos móviles siempre activos, modo No molestar (DND) y, si el fabricante lo permite, ajustes extra de rendimiento (por ejemplo en OxygenOS/ColorOS: Shelf, optimización de red para esports y modo alto rendimiento).
+- **Optimiza Wild Rift**: aplica perfiles **Estable 60 / Fluido 90 / Máximo 120** según la pantalla del equipo (fps objetivo, escalado de resolución y refresco de interfaz) y, en equipos que lo soportan (`cmd game`), fija el modo de juego, el override de FPS y el escalado de resolución de Wild Rift; además permite afinar el escalado con una barra deslizante limitada a los valores válidos del sistema (0,30 a 0,90).
+- **Cierra apps pesadas en segundo plano** con selección múltiple para liberar RAM antes de jugar.
+- **Muestra el estado en vivo**: qué ajustes están aplicados, qué falta y qué no está soportado en el equipo.
+- **Monitor de rendimiento**: FPS, frame pacing, GPU, temperaturas, PSS de Wild Rift, RAM libre y refresco activo, con grabación a CSV en segundo plano mientras jugás.
+- **Reversible**: guarda los valores originales y con **Restaurar todo** vuelve todo a como estaba. Tampoco desactiva apps ni toca componentes críticos del sistema (no rompe llamadas, cámara, teclado, launcher, etc.).
 
-## Estructura
+---
+
+## Compatibilidad
+
+Está pensada para **cualquier Android**, con degradación elegante según lo que soporte cada equipo:
+
+| Tipo de equipo | Qué ofrece |
+|---|---|
+| **Cualquier Android** (con Shizuku) | Estado en vivo, escaneo Wi-Fi/BT, datos móviles, animaciones, refresco del sistema (Android 11+), apps de fondo, DND, monitor de FPS/temperaturas/RAM con CSV, backup/restaurar. |
+| **Con `cmd game`** (Android moderno / varios OEM) | Además: modo de juego, override de FPS para Wild Rift, escalado de resolución configurable con presets y barra. |
+| **OPlus** (OnePlus / OPPO / realme, OxygenOS / ColorOS) | Además: Shelf off, optimización de red esports, modo alto rendimiento y ajustes de Game Space. |
+| **Xiaomi / HyperOS**, **Motorola / Android 11**, etc. | Detecta el fabricante, oculta lo que no aplica y lo lista en el aviso "Qué se puede hacer en este equipo". En equipos sin `cmd game`, los FPS y gráficos de Wild Rift se cambian dentro del juego. |
+
+Antes de aplicar nada, la primera vez que conecta Shizuku muestra un aviso con **"Se puede"** y **"No disponible"** para ese equipo, y queda accesible en la pestaña **Equipo → Ver qué se puede hacer acá**.
+
+### Probado en
+- **OnePlus Pad (OPD2203)** — OxygenOS 16 / Android 16, Dimensity 9000, 8 GB RAM, panel 144 Hz.
+- **Xiaomi 14T (2406APNFAG)** — HyperOS 3 / Android 16, MT6897, 12 GB RAM, panel 144 Hz.
+- **Motorola Moto G Power (2022)** — Android 11, Helio G37, 4 GB RAM, panel 720×1600 90 Hz.
+
+---
+
+## Requisitos
+
+- Teléfono o tablet Android 8.0+ (API 26+).
+- [Shizuku](https://shizuku.rikka.app/) para ejecutar los ajustes con permisos de ADB sin root.
+- Depuración inalámbrica activada en Opciones de desarrollador.
+- APK de WR Boost: descargala desde [Releases](https://github.com/MVFDevs/wr-boost/releases) (`WRBoost-v0.1.0.apk`).
+
+## Instalación y uso
+
+1. Instalar **Shizuku** y **WR Boost**.
+2. En la tablet/teléfono: activar **Depuración inalámbrica**, abrir Shizuku y **Iniciar** (en Android 11+ con depuración inalámbrica; en equipos Xiaomi suele hacer falta activar también "Instalar vía USB" y "Depuración USB (ajustes de seguridad)").
+3. Abrir **WR Boost** → aceptar el permiso de Shizuku.
+4. Leer el aviso **"Qué se puede hacer en este equipo"**.
+5. Ir a **Juegos** (solo Wild Rift) → elegir preset y, si aparece, mover la barra de escala de resolución.
+6. Ir a **Estado** → **Re-aplicar perfil**. Para volver atrás: **Restaurar todo**.
+7. Opcional: **Apps de fondo…**, **Activar No molestar**, y pestaña **Monitor** para grabar FPS/temperaturas a CSV (`Descargas/WRBoost/`).
+
+Notas por OEM:
+- **OxygenOS/ColorOS 16**: Shizuku necesita "Disable permission monitoring" activado en Opciones de desarrollador (oculto en español; se ve poniendo la app Ajustes en inglés).
+- **HyperOS/MIUI**: activar "Instalar vía USB" y "Depuración USB (ajustes de seguridad)" para instalar por ADB y para que Shizuku funcione completo.
+- **Android 11 o anterior**: no existe `cmd game`; la app aplica solo lo del sistema y avisa que los ajustes de FPS/gráficos se cambian dentro del juego.
+
+---
+
+## Seguridad y reversibilidad
+
+- **Sin root**, sin bootloader, sin particiones.
+- Solo se ejecutan comandos de un catálogo definido (no hay shell libre desde la UI).
+- Antes de escribir se guarda el valor original; **Restaurar todo** lo devuelve.
+- No se desactiva debloat ni apps del sistema; no se tocan paquetes críticos.
+- No pide permisos de red ni tiene telemetría: la app es 100 % offline.
+- Los ajustes de FPS/escala/modo de juego dependen de que el equipo exponga `cmd game`; si no, se indica como no soportado.
+
+## Monitor en segundo plano
+
+- La grabación corre en un **servicio en primer plano** con notificación fija (*"WR Boost · Grabando monitor"*), así sigue muestreando mientras jugás Wild Rift.
+- Cada muestra se guarda al instante en un CSV pendiente; al detener se publica en `Descargas/WRBoost/wrboost_AAAAMMDD_HHMMSS.csv` (columnas equivalentes al monitor de PC: FPS, frame pacing, GPU, térmico, temperaturas, PSS, RAM, Hz).
+- Si el sistema mata el proceso igual, al volver a abrir la app se publica automáticamente la grabación pendiente y se avisa cuántas muestras se recuperaron.
+- La pestaña Monitor sin grabar muestra los valores en vivo (sin servicio en segundo plano).
+
+---
+
+## Estructura del proyecto
+
 ```
 game_optimizer/
-├─ DISENO.md            documento de diseño
+├─ DISENO.md            documento de diseño y decisiones
 ├─ README.md            este archivo
-├─ WRBoost.apk          APK debug compilada
+├─ LICENSE              licencia MIT
+├─ WRBoost.apk          APK compilada
 ├─ app/src/main/java/com/martin/wrboost/
-│   ├─ Sh.java           shell vía Shizuku (newProcess como UID shell)
-│   ├─ DeviceProfile.java detección de equipo y capacidades
-│   ├─ Juegos.java       lista de juegos instalados
-│   ├─ Cat.java          catálogo de checks, aplicar, backup y restaurar
-│   └─ MainActivity.java UI (3 pestañas) + permisos Shizuku
+│   ├─ Sh.java              shell vía Shizuku (UID shell)
+│   ├─ DeviceProfile.java   detección de equipo, OEM y capacidades reales
+│   ├─ Juegos.java          detección de Wild Rift
+│   ├─ Cat.java             catálogo de checks, aplicar, backup y restaurar
+│   ├─ Fondo.java           apps de fondo (top PSS, con lista protegida)
+│   ├─ Monitor.java         métricas + exportación CSV
+│   ├─ MonitorService.java  servicio en primer plano para grabar en segundo plano
+│   ├─ BootReceiver.java    re-aplicar al reiniciar (si Shizuku ya está activo)
+│   └─ MainActivity.java    UI (Estado / Juegos / Equipo / Monitor) + permisos Shizuku
 ├─ app/src/main/res/values/strings.xml     español
 ├─ app/src/main/res/values-en/strings.xml  inglés
-└─ app/build/outputs/apk/debug/app-debug.apk
+└─ app/build.gradle, build.gradle, settings.gradle, gradle.properties
 ```
 
 ## Compilar
-Requiere JDK 17, Android SDK 36 y Gradle 8.11.1 (en esta PC están en `%TEMP%\opencode\android-build`):
+
+Requiere JDK 17, Android SDK 36 y Gradle 8.11.1:
 ```powershell
 $tool = "$env:TEMP\opencode\android-build"
 $env:JAVA_HOME = (Get-ChildItem "$tool\jdk_extract" -Directory | Select-Object -First 1).FullName
@@ -53,16 +117,6 @@ Instalar:
 ```powershell
 adb -s <serial> install -r game_optimizer\app\build\outputs\apk\debug\app-debug.apk
 ```
-
-## Uso
-1. En la tablet: activar Depuración inalámbrica, abrir Shizuku → Iniciar.
-2. Abrir **WR Boost** → aceptar el permiso de Shizuku (una vez).
-3. Pestaña **Juegos**: elegir juego y preset.
-4. Pestaña **Estado**: **Re-aplicar perfil**. **Restaurar todo** vuelve a los valores originales.
-
-Notas:
-- En OxygenOS 16 Shizuku necesita "Disable permission monitoring" activo en Opciones de desarrollador (oculto en español; se ve poniendo la app Ajustes en inglés).
-- En equipos sin `cmd game` con intervenciones (fps/downscale), los FPS/gráficos se ajustan dentro del juego; la app aplica solo lo del sistema.
 
 ## Licencia
 
