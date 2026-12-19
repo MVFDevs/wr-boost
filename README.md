@@ -88,6 +88,7 @@ Notas por OEM:
 game_optimizer/
 ├─ DISENO.md            documento de diseño y decisiones
 ├─ README.md            este archivo
+├─ CHANGELOG.md         historial de cambios por versión
 ├─ LICENSE              licencia MIT
 ├─ WRBoost.apk          APK compilada
 ├─ app/src/main/java/com/martin/wrboost/

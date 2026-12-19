@@ -74,6 +74,9 @@ public class MainActivity extends Activity {
     private float anAccionEscala;
     private boolean loading = false, evalBusy = false, requestedShizuku = false, lastReady = false;
     private volatile boolean destroyed = false;
+    private AlertDialog accionLoading;
+    private Runnable accionLoadingRunnable;
+    private boolean monAvisoAnalisis = false;
     private boolean dndOn = false, sampleBusy = false, wasRecording = false;
     private long lastSampleAt = 0;
     private Monitor.Muestra lastMuestra, lastRendered;
@@ -283,6 +286,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         destroyed = true;
+        endActionLoading();
         Shizuku.removeBinderReceivedListener(binderReceived);
         Shizuku.removeBinderDeadListener(binderDead);
         Shizuku.removeRequestPermissionResultListener(permResult);
@@ -294,6 +298,51 @@ public class MainActivity extends Activity {
         try {
             executor.execute(r);
         } catch (Throwable ignored) {}
+    }
+
+    private AlertDialog buildLoadingDialog(String msg) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.HORIZONTAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(dp(24), dp(20), dp(24), dp(20));
+        box.addView(new ProgressBar(this));
+        TextView tv = text(msg, C_TEXT, 14, false);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(dp(16), 0, 0, 0);
+        box.addView(tv, lp);
+        return new AlertDialog.Builder(this).setView(box).setCancelable(false).create();
+    }
+
+    // Muestra el spinner solo si la accion tarda mas de 1 segundo (evita parpadeo en acciones rapidas).
+    private void beginActionLoading(final String msg) {
+        endActionLoading();
+        accionLoadingRunnable = new Runnable() {
+            @Override
+            public void run() {
+                if (destroyed || accionLoading != null) return;
+                try {
+                    accionLoading = buildLoadingDialog(msg);
+                    accionLoading.show();
+                } catch (Throwable ignored) {
+                    accionLoading = null;
+                }
+            }
+        };
+        handler.postDelayed(accionLoadingRunnable, 1000);
+    }
+
+    private void endActionLoading() {
+        if (accionLoadingRunnable != null) {
+            handler.removeCallbacks(accionLoadingRunnable);
+            accionLoadingRunnable = null;
+        }
+        if (accionLoading != null) {
+            try {
+                accionLoading.dismiss();
+            } catch (Throwable ignored) {}
+            accionLoading = null;
+        }
     }
 
     // ---------- helpers UI ----------
@@ -392,7 +441,10 @@ public class MainActivity extends Activity {
             lastSampleAt = 0;
             updateMonState();
         }
-        if (idx == 4) analizarUltima();
+        if (idx == 4) {
+            monAvisoAnalisis = false;
+            analizarUltima();
+        }
     }
 
     // ---------- estado / shizuku ----------
@@ -599,17 +651,7 @@ public class MainActivity extends Activity {
             return;
         }
         btnBg.setEnabled(false);
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.HORIZONTAL);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setPadding(dp(24), dp(20), dp(24), dp(20));
-        box.addView(new ProgressBar(this));
-        TextView loadTv = text(getString(R.string.bg_loading), C_TEXT, 14, false);
-        LinearLayout.LayoutParams loadLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        loadLp.setMargins(dp(16), 0, 0, 0);
-        box.addView(loadTv, loadLp);
-        final AlertDialog loading = new AlertDialog.Builder(this).setView(box).setCancelable(false).create();
+        final AlertDialog loading = buildLoadingDialog(getString(R.string.bg_loading));
         loading.show();
         final String fg = activeGame;
         runBg(() -> {
@@ -647,10 +689,13 @@ public class MainActivity extends Activity {
                                 return;
                             }
                             final int fmb = mb;
+                            beginActionLoading(getString(R.string.loading_close_apps));
                             runBg(() -> {
                                 Fondo.cerrar(pkgs);
                                 final String msg = getString(R.string.toast_bg_done, pkgs.size(), fmb);
                                 runOnUiThread(() -> {
+                                    if (destroyed) return;
+                                    endActionLoading();
                                     Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
                                     tick();
                                 });
@@ -668,9 +713,14 @@ public class MainActivity extends Activity {
             return;
         }
         final boolean turnOff = dndOn;
+        beginActionLoading(getString(R.string.loading_dnd));
         runBg(() -> {
             Sh.shell(turnOff ? "cmd notification set_dnd off" : "cmd notification set_dnd priority");
-            runOnUiThread(this::tick);
+            runOnUiThread(() -> {
+                if (destroyed) return;
+                endActionLoading();
+                tick();
+            });
         });
     }
 
@@ -688,6 +738,7 @@ public class MainActivity extends Activity {
             }
             lastRendered = null;
             lastMuestra = null;
+            monAvisoAnalisis = false;
             prefs.edit().putInt("rec_preset", activePreset).putFloat("rec_scale", escalaActiva).apply();
             MonitorService.start(this);
             btnMon.setText(R.string.mon_btn_stop);
@@ -713,6 +764,7 @@ public class MainActivity extends Activity {
             String path = MonitorService.lastSavedPath;
             String msg = path != null ? getString(R.string.mon_saved, path) : getString(R.string.mon_save_fail);
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+            monAvisoAnalisis = path != null;
             updateMonState();
             if (tab == 4) analizarUltima();
         }
@@ -816,6 +868,7 @@ public class MainActivity extends Activity {
             return;
         }
         btnAnAction.setEnabled(false);
+        beginActionLoading(getString(R.string.loading_apply));
         final DeviceProfile fdp = dp;
         final String fg = activeGame;
         final int fp = activePreset;
@@ -824,6 +877,7 @@ public class MainActivity extends Activity {
             final boolean ok = Cat.aplicar(this, fdp, fg, fp, fs);
             runOnUiThread(() -> {
                 if (destroyed) return;
+                endActionLoading();
                 btnAnAction.setEnabled(true);
                 btnAnAction.setVisibility(View.GONE);
                 resetStatusRows();
@@ -903,6 +957,10 @@ public class MainActivity extends Activity {
         }
         if (MonitorService.recording) {
             monState.setText(getString(R.string.mon_recording, MonitorService.sampleCount));
+            return;
+        }
+        if (monAvisoAnalisis) {
+            monState.setText(R.string.mon_go_analysis);
             return;
         }
         if (lastMuestra != null && lastMuestra.running == 0) {
@@ -1172,6 +1230,7 @@ public class MainActivity extends Activity {
     private void doApply() {
         btnApply.setEnabled(false);
         if (btnApplyNow != null) btnApplyNow.setEnabled(false);
+        beginActionLoading(getString(R.string.loading_apply));
         final DeviceProfile fdp = dp;
         final String fg = activeGame;
         final int fp = activePreset;
@@ -1183,6 +1242,7 @@ public class MainActivity extends Activity {
             final String msg = getString(msgRes);
             runOnUiThread(() -> {
                 if (destroyed) return;
+                endActionLoading();
                 btnApply.setEnabled(true);
                 if (btnApplyNow != null) btnApplyNow.setEnabled(true);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
@@ -1207,11 +1267,13 @@ public class MainActivity extends Activity {
 
     private void doRestore() {
         btnRestore.setEnabled(false);
+        beginActionLoading(getString(R.string.loading_restore));
         runBg(() -> {
             final boolean ok = Cat.restaurar(this);
             final String msg = getString(ok ? R.string.toast_restored : R.string.toast_restore_fail);
             runOnUiThread(() -> {
                 if (destroyed) return;
+                endActionLoading();
                 btnRestore.setEnabled(true);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
                 if (ok) rebuildGames();

@@ -143,6 +143,11 @@
     <string name="mon_recording">Grabando… %1$d muestras</string>
     <string name="mon_saved">CSV guardado en %1$s</string>
     <string name="mon_recovered">Se recuperó una grabación sin cerrar (%1$d muestras): %2$s</string>
+    <string name="mon_go_analysis">Grabación guardada. Andá a la pestaña Análisis para ver el resumen y las recomendaciones.</string>
+    <string name="loading_apply">Aplicando perfil…</string>
+    <string name="loading_restore">Restaurando ajustes…</string>
+    <string name="loading_dnd">Cambiando No molestar…</string>
+    <string name="loading_close_apps">Cerrando apps…</string>
     <string name="mon_channel">Monitor</string>
     <string name="mon_notif_title">WR Boost · Grabando monitor</string>
     <string name="mon_notif_text">Toca para volver a la app</string>

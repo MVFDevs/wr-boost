@@ -143,6 +143,11 @@
     <string name="mon_recording">Recording… %1$d samples</string>
     <string name="mon_saved">CSV saved to %1$s</string>
     <string name="mon_recovered">Recovered an unfinished recording (%1$d samples): %2$s</string>
+    <string name="mon_go_analysis">Recording saved. Go to the Analysis tab to see the summary and recommendations.</string>
+    <string name="loading_apply">Applying profile…</string>
+    <string name="loading_restore">Restoring settings…</string>
+    <string name="loading_dnd">Toggling Do Not Disturb…</string>
+    <string name="loading_close_apps">Closing apps…</string>
     <string name="mon_channel">Monitor</string>
     <string name="mon_notif_title">WR Boost · Recording monitor</string>
     <string name="mon_notif_text">Tap to return to the app</string>
