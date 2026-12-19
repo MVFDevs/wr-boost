@@ -62,10 +62,15 @@ public class MainActivity extends Activity {
     private final Map<String, View[]> monRows = new LinkedHashMap<>();
     private final Set<String> presentIds = new HashSet<>();
 
-    private TextView permView, tabStatus, tabGames, tabDevice, tabMonitor, presetTitle, gamesNote, monState;
-    private LinearLayout statusPage, gamesPage, devicePage, monitorPage;
-    private LinearLayout statusRowsBox, gamesBox, presetsBox, deviceBox, monBox;
-    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon;
+    private TextView permView, tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis, presetTitle, gamesNote, monState, anInfo;
+    private LinearLayout statusPage, gamesPage, devicePage, monitorPage, analysisPage;
+    private LinearLayout statusRowsBox, gamesBox, presetsBox, deviceBox, monBox, anRowsBox, anRecsBox;
+    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction;
+    private final Map<String, View[]> anRows = new LinkedHashMap<>();
+    private boolean analisisBusy = false;
+    private String anAccionTipo;
+    private int anAccionPreset;
+    private float anAccionEscala;
     private boolean loading = false, evalBusy = false, requestedShizuku = false, lastReady = false;
     private volatile boolean destroyed = false;
     private boolean dndOn = false, sampleBusy = false, wasRecording = false;
@@ -119,10 +124,12 @@ public class MainActivity extends Activity {
         tabGames = tabView(R.string.tab_games, 1);
         tabDevice = tabView(R.string.tab_device, 2);
         tabMonitor = tabView(R.string.tab_monitor, 3);
+        tabAnalysis = tabView(R.string.tab_analysis, 4);
         tabBar.addView(tabStatus);
         tabBar.addView(tabGames);
         tabBar.addView(tabDevice);
         tabBar.addView(tabMonitor);
+        tabBar.addView(tabAnalysis);
         LinearLayout.LayoutParams tabBarLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         tabBarLp.setMargins(0, 0, 0, dp(12));
@@ -133,10 +140,12 @@ public class MainActivity extends Activity {
         gamesPage = page();
         devicePage = page();
         monitorPage = page();
+        analysisPage = page();
         root.addView(statusPage);
         root.addView(gamesPage);
         root.addView(devicePage);
         root.addView(monitorPage);
+        root.addView(analysisPage);
 
         // ---- Status page ----
         btnApply = button(getString(R.string.btn_reapply), true);
@@ -207,6 +216,26 @@ public class MainActivity extends Activity {
             View[] arr = addCheckRow(monBox, monRows, monKeys[i], getString(monTitles[i]));
             setCheckRow(arr, ST_INFO, getString(R.string.none_dash));
         }
+
+        // ---- Analysis page ----
+        analysisPage.addView(section(getString(R.string.section_analysis)));
+        anInfo = text(getString(R.string.an_none), C_MUTED, 13, false);
+        anInfo.setLineSpacing(0, 1.15f);
+        anInfo.setPadding(0, 0, 0, dp(10));
+        analysisPage.addView(anInfo);
+        anRowsBox = new LinearLayout(this);
+        anRowsBox.setOrientation(LinearLayout.VERTICAL);
+        analysisPage.addView(anRowsBox);
+        analysisPage.addView(section(getString(R.string.an_recs)));
+        anRecsBox = new LinearLayout(this);
+        anRecsBox.setOrientation(LinearLayout.VERTICAL);
+        analysisPage.addView(anRecsBox);
+        btnAnAction = button(getString(R.string.an_btn_apply), true);
+        btnAnAction.setVisibility(View.GONE);
+        btnAnAction.setOnClickListener(v -> aplicarRecomendacion());
+        LinearLayout.LayoutParams anBtnLp = lpBtn(dp(8));
+        anBtnLp.topMargin = dp(8);
+        analysisPage.addView(btnAnAction, anBtnLp);
 
         setContentView(scroll);
         showTab(0);
@@ -286,11 +315,12 @@ public class MainActivity extends Activity {
     }
 
     private TextView tabView(int res, int idx) {
-        TextView tv = text(getString(res), C_MUTED, 15, true);
+        TextView tv = text(getString(res), C_MUTED, 13, true);
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(dp(8), dp(10), dp(8), dp(10));
+        tv.setSingleLine(true);
+        tv.setPadding(dp(2), dp(10), dp(2), dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        lp.setMargins(dp(3), 0, dp(3), 0);
+        lp.setMargins(dp(2), 0, dp(2), 0);
         tv.setLayoutParams(lp);
         tv.setOnClickListener(v -> showTab(idx));
         return tv;
@@ -340,7 +370,8 @@ public class MainActivity extends Activity {
         gamesPage.setVisibility(idx == 1 ? View.VISIBLE : View.GONE);
         devicePage.setVisibility(idx == 2 ? View.VISIBLE : View.GONE);
         monitorPage.setVisibility(idx == 3 ? View.VISIBLE : View.GONE);
-        TextView[] tabs = {tabStatus, tabGames, tabDevice, tabMonitor};
+        analysisPage.setVisibility(idx == 4 ? View.VISIBLE : View.GONE);
+        TextView[] tabs = {tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis};
         for (int i = 0; i < tabs.length; i++) {
             tabs[i].setBackground(i == idx ? bg(C_CARD_SEL, 8) : null);
             tabs[i].setTextColor(i == idx ? C_TEXT : C_MUTED);
@@ -351,6 +382,7 @@ public class MainActivity extends Activity {
             lastSampleAt = 0;
             updateMonState();
         }
+        if (idx == 4) analizarUltima();
     }
 
     // ---------- estado / shizuku ----------
@@ -646,6 +678,7 @@ public class MainActivity extends Activity {
             }
             lastRendered = null;
             lastMuestra = null;
+            prefs.edit().putInt("rec_preset", activePreset).putFloat("rec_scale", escalaActiva).apply();
             MonitorService.start(this);
             btnMon.setText(R.string.mon_btn_stop);
             updateMonState();
@@ -671,8 +704,124 @@ public class MainActivity extends Activity {
             String msg = path != null ? getString(R.string.mon_saved, path) : getString(R.string.mon_save_fail);
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
             updateMonState();
+            if (tab == 4) analizarUltima();
         }
         wasRecording = rec;
+    }
+
+    // ---------- analisis de la ultima grabacion ----------
+
+    private void analizarUltima() {
+        if (analisisBusy) return;
+        analisisBusy = true;
+        final DeviceProfile fdp = dp;
+        runBg(() -> {
+            final android.content.Context app = getApplicationContext();
+            final List<Monitor.Muestra> ms = Analisis.leerCsv(app);
+            final int rp = prefs.getInt("rec_preset", activePreset);
+            final float rs = prefs.getFloat("rec_scale", escalaActiva);
+            final String name = prefs.getString("last_monitor_name", "");
+            final Analisis.Resultado res = Analisis.analizar(app, ms, fdp, rp, rs);
+            runOnUiThread(() -> {
+                analisisBusy = false;
+                if (destroyed) return;
+                mostrarAnalisis(res, name);
+            });
+        });
+    }
+
+    private void mostrarAnalisis(Analisis.Resultado r, String name) {
+        anRowsBox.removeAllViews();
+        anRows.clear();
+        anRecsBox.removeAllViews();
+        anAccionTipo = null;
+        btnAnAction.setVisibility(View.GONE);
+        if (!r.hayDatos) {
+            anInfo.setText(R.string.an_none);
+            return;
+        }
+        anInfo.setText(getString(R.string.an_info_file,
+                name == null || name.isEmpty() ? getString(R.string.none_dash) : name,
+                String.valueOf(r.presetsUsados), Cat.fmtEscala(r.escalaUsada)));
+
+        addAnRow("an_samples", getString(R.string.an_samples), ST_INFO, r.total + " \u00b7 " + r.enJuego);
+        boolean fpsOk = r.conFps > 0 && r.fpsAvg >= r.presetsUsados - 4 && r.fpsMin >= Math.max(25, r.presetsUsados * 0.85);
+        if (r.conFps > 0) {
+            addAnRow("an_fps", getString(R.string.an_fps), fpsOk ? ST_OK : ST_BAD,
+                    String.format(Locale.US, "%.1f \u00b7 %.1f", r.fpsAvg, r.fpsMin));
+            addAnRow("an_jank", getString(R.string.an_jank), r.jankAvg <= 8 ? ST_OK : ST_BAD,
+                    String.format(Locale.US, "%.1f %%", r.jankAvg));
+        }
+        if (r.gpuAvg > 0 || r.gpuMax > 0) {
+            boolean gpuOk = r.gpuAvg < 85 && r.gpuMax < 97;
+            addAnRow("an_gpu", getString(R.string.an_gpu), gpuOk ? ST_OK : ST_BAD,
+                    String.format(Locale.US, "%.1f %% \u00b7 %.1f %%", r.gpuAvg, r.gpuMax));
+        }
+        boolean calorOk = r.thermalMax <= 1 && r.pctCalor < 15;
+        addAnRow("an_thermal", getString(R.string.an_thermal), calorOk ? ST_OK : ST_BAD,
+                r.thermalMax + " \u00b7 " + String.format(Locale.US, "%.1f %%", r.pctCalor));
+        addAnRow("an_temps", getString(R.string.an_temps), ST_INFO,
+                String.format(Locale.US, "%.0f \u00b7 %.0f \u00b0C", r.cpuMax, r.skinMax));
+        if (r.ramMin > 0) {
+            addAnRow("an_ram", getString(R.string.an_ram), r.ramMin >= 600 ? ST_OK : ST_BAD,
+                    Math.round(r.ramMin) + " MB");
+        }
+        if (r.hz > 0) addAnRow("an_hz", getString(R.string.an_hz), ST_INFO, r.hz + " Hz");
+
+        for (String rec : r.recomendaciones) {
+            TextView card = text(rec, C_TEXT, 14, false);
+            card.setLineSpacing(0, 1.15f);
+            card.setBackground(bg(C_CARD, 10));
+            card.setPadding(dp(14), dp(12), dp(14), dp(12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, dp(6));
+            anRecsBox.addView(card, lp);
+        }
+        if (r.accionTipo != null && r.accionTexto != null) {
+            anAccionTipo = r.accionTipo;
+            anAccionPreset = r.accionPreset;
+            anAccionEscala = r.accionEscala;
+            btnAnAction.setText(r.accionTexto);
+            btnAnAction.setEnabled(true);
+            btnAnAction.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void addAnRow(String key, String label, int state, String value) {
+        View[] arr = addCheckRow(anRowsBox, anRows, key, label);
+        setCheckRow(arr, state, value);
+    }
+
+    private void aplicarRecomendacion() {
+        if (anAccionTipo == null) return;
+        if ("preset".equals(anAccionTipo)) {
+            activePreset = anAccionPreset;
+            prefs.edit().putInt("preset:" + activeGame, activePreset).remove("scale:" + activeGame).apply();
+            escalaActiva = Cat.escala(activePreset);
+        } else if ("scale".equals(anAccionTipo)) {
+            escalaActiva = anAccionEscala;
+            prefs.edit().putFloat("scale:" + activeGame, escalaActiva).apply();
+        } else {
+            return;
+        }
+        btnAnAction.setEnabled(false);
+        final DeviceProfile fdp = dp;
+        final String fg = activeGame;
+        final int fp = activePreset;
+        final float fs = escalaActiva;
+        runBg(() -> {
+            final boolean ok = Cat.aplicar(this, fdp, fg, fp, fs);
+            runOnUiThread(() -> {
+                if (destroyed) return;
+                btnAnAction.setEnabled(true);
+                btnAnAction.setVisibility(View.GONE);
+                resetStatusRows();
+                rebuildGames();
+                Toast.makeText(this, ok ? R.string.an_applied : R.string.toast_apply_fail, Toast.LENGTH_LONG).show();
+                tick();
+            });
+        });
     }
 
     private void maybeSample(boolean ready) {

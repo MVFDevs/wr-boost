@@ -177,6 +177,8 @@ public class MonitorService extends Service {
                     String[] lines = csv.split("\n");
                     if (lines.length > 1) {
                         String name = "wrboost_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".csv";
+                        guardarUltimo(this, csv);
+                        prefs.edit().putString("last_monitor_name", name).apply();
                         path = Monitor.publicar(this, csv, name);
                     }
                 }
@@ -215,6 +217,14 @@ public class MonitorService extends Service {
         }
     }
 
+    private static void guardarUltimo(Context c, String csv) {
+        try {
+            FileOutputStream fos = new FileOutputStream(new File(c.getFilesDir(), "last_monitor.csv"), false);
+            fos.write(csv.getBytes(StandardCharsets.UTF_8));
+            fos.close();
+        } catch (Throwable ignored) {}
+    }
+
     // Si el proceso murio grabando, publica el CSV pendiente en Descargas y devuelve [ruta, filas].
     static String[] recover(Context c) {
         if (recording) return null;
@@ -230,6 +240,8 @@ public class MonitorService extends Service {
                 rows = Math.max(0, lines.length - 1);
                 if (rows > 0) {
                     String name = "wrboost_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".csv";
+                    guardarUltimo(c, csv);
+                    prefs.edit().putString("last_monitor_name", name).apply();
                     path = Monitor.publicar(c, csv, name);
                 }
             }

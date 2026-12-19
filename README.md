@@ -15,6 +15,7 @@ Funciona en **cualquier teléfono o tablet Android** (Android 8.0 o superior): l
 - **Cierra apps pesadas en segundo plano** con selección múltiple para liberar RAM antes de jugar.
 - **Muestra el estado en vivo**: qué ajustes están aplicados, qué falta y qué no está soportado en el equipo.
 - **Monitor de rendimiento**: FPS, frame pacing, GPU, temperaturas, PSS de Wild Rift, RAM libre y refresco activo, con grabación a CSV en segundo plano mientras jugás.
+- **Análisis y recomendaciones**: analiza la última grabación del monitor (FPS medio/mínimo, jank, GPU, térmico, temperaturas, RAM) y recomienda ajustes concretos (bajar/subir preset, bajar/subir escalado, cerrar apps de fondo) con un botón para aplicar la recomendación dentro de la app.
 - **Reversible**: guarda los valores originales y con **Restaurar todo** vuelve todo a como estaba. Tampoco desactiva apps ni toca componentes críticos del sistema (no rompe llamadas, cámara, teclado, launcher, etc.).
 
 ---
@@ -97,8 +98,9 @@ game_optimizer/
 │   ├─ Fondo.java           apps de fondo (top PSS, con lista protegida)
 │   ├─ Monitor.java         métricas + exportación CSV
 │   ├─ MonitorService.java  servicio en primer plano para grabar en segundo plano
+│   ├─ Analisis.java        análisis de la última grabación y recomendaciones
 │   ├─ BootReceiver.java    re-aplicar al reiniciar (si Shizuku ya está activo)
-│   └─ MainActivity.java    UI (Estado / Juegos / Equipo / Monitor) + permisos Shizuku
+│   └─ MainActivity.java    UI (Estado / Juegos / Equipo / Monitor / Análisis) + permisos Shizuku
 ├─ app/src/main/res/values/strings.xml     español
 ├─ app/src/main/res/values-en/strings.xml  inglés
 └─ app/build.gradle, build.gradle, settings.gradle, gradle.properties
