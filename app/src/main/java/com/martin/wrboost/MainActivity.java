@@ -377,9 +377,11 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, installFilter, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(installReceiver, installFilter);
 
-        handler.postDelayed(() -> {
-            if (!destroyed) checkUpdate(false);
-        }, 600);
+        if (prefs.getBoolean("auto_update_check", true)) {
+            handler.postDelayed(() -> {
+                if (!destroyed) checkUpdate(false);
+            }, 600);
+        }
     }
 
     @Override
@@ -479,10 +481,22 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void setTxt(TextView tv, CharSequence s) {
+        if (tv == null || s == null) return;
+        CharSequence cur = tv.getText();
+        if (cur != null && cur.toString().contentEquals(s)) return;
+        tv.setText(s);
+    }
+
+    private void setTxt(TextView tv, int res) {
+        setTxt(tv, getString(res));
+    }
+
     private void setPerm(TextView tv, boolean bind, boolean ready) {
         if (tv == null) return;
-        tv.setText(ready ? R.string.shizuku_ok : (bind ? R.string.shizuku_perm : R.string.shizuku_off));
-        tv.setTextColor(ready ? C_MUTED : C_AMBER);
+        setTxt(tv, getString(ready ? R.string.shizuku_ok : (bind ? R.string.shizuku_perm : R.string.shizuku_off)));
+        int color = ready ? C_MUTED : C_AMBER;
+        if (tv.getCurrentTextColor() != color) tv.setTextColor(color);
     }
 
     // ---------- helpers UI ----------
@@ -769,19 +783,21 @@ public class MainActivity extends Activity {
         if (arr == null) return;
         TextView icon = (TextView) arr[0];
         TextView value = (TextView) arr[1];
+        String sym;
         int color;
         if (state == ST_OK) {
-            icon.setText("\u2713");
+            sym = "\u2713";
             color = C_GREEN;
         } else if (state == ST_BAD) {
-            icon.setText("\u2717");
+            sym = "\u2717";
             color = C_RED;
         } else {
-            icon.setText("\u2022");
+            sym = "\u2022";
             color = C_AMBER;
         }
-        icon.setTextColor(color);
-        value.setText(valueText);
+        if (!sym.equals(icon.getText().toString())) icon.setText(sym);
+        if (icon.getCurrentTextColor() != color) icon.setTextColor(color);
+        setTxt(value, valueText);
     }
 
     private void showChecks(List<Cat.Check> checks) {
@@ -798,7 +814,7 @@ public class MainActivity extends Activity {
         for (Map.Entry<String, View[]> e : statusRows.entrySet()) {
             e.getValue()[2].setVisibility(presentIds.contains(e.getKey()) ? View.VISIBLE : View.GONE);
         }
-        btnDnd.setText(dndOn ? R.string.btn_dnd_off : R.string.btn_dnd_on);
+        setTxt(btnDnd, dndOn ? R.string.btn_dnd_off : R.string.btn_dnd_on);
     }
 
     // ---------- acciones utilitarias: apps de fondo y DND ----------
@@ -902,7 +918,7 @@ public class MainActivity extends Activity {
             monAvisoAnalisis = false;
             prefs.edit().putInt("rec_preset", activePreset).putFloat("rec_scale", escalaActiva).apply();
             MonitorService.start(this);
-            btnMon.setText(R.string.mon_btn_stop);
+            setTxt(btnMon, R.string.mon_btn_stop);
             updateMonState();
         } else {
             MonitorService.stop(this);
@@ -912,7 +928,7 @@ public class MainActivity extends Activity {
     // Sincroniza la UI con el servicio de grabacion (que sigue muestreando aunque la app este en segundo plano).
     private void syncMonitor() {
         boolean rec = MonitorService.recording;
-        btnMon.setText(rec ? R.string.mon_btn_stop : R.string.mon_btn_start);
+        setTxt(btnMon, rec ? R.string.mon_btn_stop : R.string.mon_btn_start);
         if (rec) {
             Monitor.Muestra m = MonitorService.lastMuestra;
             if (m != null && m != lastRendered) {
@@ -920,7 +936,7 @@ public class MainActivity extends Activity {
                 lastMuestra = m;
                 renderMuestra(m);
             }
-            monState.setText(getString(R.string.mon_recording, MonitorService.sampleCount));
+            setTxt(monState, getString(R.string.mon_recording, MonitorService.sampleCount));
         } else if (wasRecording) {
             String path = MonitorService.lastSavedPath;
             String msg = path != null ? getString(R.string.mon_saved, path) : getString(R.string.mon_save_fail);
@@ -1149,23 +1165,23 @@ public class MainActivity extends Activity {
     private void updateMonState() {
         if (monState == null) return;
         if (!Sh.ready()) {
-            monState.setText(R.string.mon_need_shizuku);
+            setTxt(monState, R.string.mon_need_shizuku);
             return;
         }
         if (MonitorService.recording) {
-            monState.setText(getString(R.string.mon_recording, MonitorService.sampleCount));
+            setTxt(monState, getString(R.string.mon_recording, MonitorService.sampleCount));
             return;
         }
         if (monAvisoAnalisis) {
-            monState.setText(R.string.mon_go_analysis);
+            setTxt(monState, R.string.mon_go_analysis);
             return;
         }
         if (lastMuestra != null && lastMuestra.running == 0) {
             Juegos.Juego g = findGame(activeGame);
             String label = g != null ? g.label : activeGame;
-            monState.setText(getString(R.string.mon_game_closed, label));
+            setTxt(monState, getString(R.string.mon_game_closed, label));
         } else {
-            monState.setText(R.string.mon_idle);
+            setTxt(monState, R.string.mon_idle);
         }
     }
 
@@ -1400,7 +1416,42 @@ public class MainActivity extends Activity {
         deviceBox.addView(btnDebloat, lpBtn(dp(8)));
         Button btnGuide = buttonSmall(getString(R.string.wiz_reopen));
         btnGuide.setOnClickListener(v -> startWizard());
-        deviceBox.addView(btnGuide, lpBtn(dp(10)));
+        deviceBox.addView(btnGuide, lpBtn(dp(8)));
+        Button btnAuto = buttonSmall(getString(prefs.getBoolean("auto_update_check", true)
+                ? R.string.update_auto_on : R.string.update_auto_off));
+        btnAuto.setOnClickListener(v -> {
+            boolean now = !prefs.getBoolean("auto_update_check", true);
+            prefs.edit().putBoolean("auto_update_check", now).apply();
+            setTxt((TextView) v, getString(now ? R.string.update_auto_on : R.string.update_auto_off));
+        });
+        deviceBox.addView(btnAuto, lpBtn(dp(8)));
+        Button btnAbout = buttonSmall(getString(R.string.dev_about));
+        btnAbout.setOnClickListener(v -> showAboutDialog());
+        deviceBox.addView(btnAbout, lpBtn(dp(10)));
+    }
+
+    private void showAboutDialog() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(8), dp(24), dp(4));
+        TextView body = text(getString(R.string.about_body, versionInstalada()), C_TEXT, 14, false);
+        body.setLineSpacing(0, 1.15f);
+        box.addView(body);
+        TextView repo = text(getString(R.string.about_link_repo), C_ACCENT, 14, true);
+        repo.setPaintFlags(repo.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        repo.setPadding(0, dp(14), 0, dp(4));
+        repo.setOnClickListener(v -> openUrl("https://github.com/MVFDevs/wr-boost"));
+        box.addView(repo);
+        TextView shizuku = text(getString(R.string.about_link_shizuku), C_ACCENT, 14, true);
+        shizuku.setPaintFlags(shizuku.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        shizuku.setPadding(0, dp(8), 0, dp(4));
+        shizuku.setOnClickListener(v -> openUrl("https://shizuku.rikka.app/"));
+        box.addView(shizuku);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.about_title)
+                .setView(box)
+                .setPositiveButton(R.string.cap_ok, null)
+                .show();
     }
 
     private void addInfoRow(String label, String value) {

@@ -212,7 +212,7 @@
     <string name="wiz_start">Get started</string>
     <string name="wiz_skip">Skip guide</string>
     <string name="wiz_intro_title">Welcome to WR Boost</string>
-    <string name="wiz_intro_body">WR Boost optimizes your phone and Wild Rift without root, using Shizuku (ADB permissions).\n\n• System: refresh rate, animations, Wi-Fi/Bluetooth scanning, mobile data, Do Not Disturb and vendor extras.\n• Wild Rift: Stable 60 / Smooth 90 / Max 120 profiles with FPS and resolution scale.\n• Monitor and Analysis: measure FPS, GPU, temperatures, RAM and swap, and recommend tweaks from the last recording.\n• Everything is reversible: original values are saved and \"Restore all\" brings them back.\n\nTo apply changes you need Shizuku running and permitted.</string>
+    <string name="wiz_intro_body">WR Boost optimizes your phone and Wild Rift without root, using Shizuku (ADB permissions).\n\n• System: refresh rate, animations, Wi-Fi/Bluetooth scanning, mobile data, Do Not Disturb and vendor extras.\n• Wild Rift: Stable 60 / Smooth 90 / Max 120 profiles with FPS and resolution scale.\n• Monitor and Analysis: measure FPS, GPU, temperatures, RAM and swap, and recommend tweaks from the last recording.\n• Everything is reversible: original values are saved and \"Restore all\" brings them back.\n\nTo apply changes you need Shizuku running and permitted.\n\nUnofficial project, not affiliated with Riot Games.</string>
     <string name="wiz_debloat_title">Debloat: optimize your phone</string>
     <string name="wiz_debloat_body">Do you want to debloat? Disabling optional preinstalled apps (stores, services or apps you do not use) frees resources and reduces background processes.\n\nOnly packages from a curated list that are installed on this device are shown. Nothing is uninstalled: apps are disabled and can be re-enabled with \"Restore all\".</string>
     <string name="wiz_debloat_do">Choose apps to disable</string>
@@ -274,4 +274,13 @@
     <string name="update_installed">Update installed</string>
     <string name="update_permission_msg">Allow WR Boost to install unknown apps and try again</string>
     <string name="loading_update">Downloading update…</string>
+
+    <!-- About and privacy -->
+    <string name="dev_about">About WR Boost</string>
+    <string name="about_title">About WR Boost</string>
+    <string name="about_body">WR Boost %1$s\n\nUnofficial project, not affiliated with Riot Games, OnePlus, Xiaomi, Motorola or the Shizuku team. Wild Rift is a trademark of Riot Games.\n\nMIT License · Copyright (c) 2026 Martín Vallejos (MVFDevs).\n\nOnly connects to api.github.com and github.com to check for and download updates; no telemetry or accounts.</string>
+    <string name="about_link_repo">View repository on GitHub</string>
+    <string name="about_link_shizuku">Official Shizuku website</string>
+    <string name="update_auto_on">Automatic update notice: on</string>
+    <string name="update_auto_off">Automatic update notice: off</string>
 </resources>

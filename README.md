@@ -7,6 +7,8 @@
 
 # WR Boost
 
+![Android CI](https://github.com/MVFDevs/wr-boost/actions/workflows/android.yml/badge.svg)
+
 **WR Boost** es una app Android que ayuda a optimizar el teléfono y **Wild Rift** para tener un rendimiento más estable (FPS más parejos, menos calor y menos consumo de fondo), **sin root** y **sin romper la funcionalidad del teléfono**.
 
 Funciona en **cualquier teléfono o tablet Android** (Android 8.0 o superior): la app analiza el equipo, detecta qué opciones soporta realmente y ofrece solo las que puede aplicar, explicando antes qué se puede hacer y qué no en ese dispositivo. No requiere desbloquear el bootloader ni modificar particiones.
@@ -27,7 +29,8 @@ Funciona en **cualquier teléfono o tablet Android** (Android 8.0 o superior): l
 - **Debloat opcional y reversible**: deshabilita apps prescindibles de una lista curada y conservadora (solo las instaladas en tu equipo) para liberar recursos, con backup y reactivación con **Restaurar todo**. Si las apps principales del debloat ya están deshabilitadas, el paso lo indica con un aviso.
 - **Reversible**: guarda los valores originales y con **Restaurar todo** vuelve todo a como estaba. No desinstala nada ni toca paquetes críticos del sistema (no rompe llamadas, cámara, teclado, launcher, etc.).
 - **Reiniciar todo**: botón en la pantalla principal que restaura los ajustes originales, reactiva las apps deshabilitadas por el debloat, borra las preferencias de la app y vuelve al inicio del wizard.
-- **Actualizaciones desde GitHub**: al abrir la app se consulta la última release de GitHub y, si hay una versión nueva, se muestra un aviso con las notas (una vez por versión). También hay un botón **Buscar actualización** en la pantalla principal que descarga el APK del release y lo instala mediante el instalador de Android (`PackageInstaller`).
+- **Actualizaciones desde GitHub**: al abrir la app se consulta la última release de GitHub y, si hay una versión nueva, se muestra un aviso con las notas (una vez por versión). Este aviso automático se puede desactivar en **Equipo**; el botón **Buscar actualización** de la pantalla principal siempre está disponible y descarga e instala el APK mediante el instalador de Android (`PackageInstaller`).
+- **Acerca de**: la app incluye un aviso visible de proyecto no oficial (sin afiliación con Riot Games ni fabricantes), licencia MIT, enlaces al repositorio y a Shizuku.
 
 ---
 
@@ -67,6 +70,8 @@ Las capacidades detectadas se muestran en el paso correspondiente del wizard, co
 5. Ir a **Estado** → **Re-aplicar perfil**. Para volver atrás: **Restaurar todo** (solo ajustes) o **Reiniciar todo y repetir la guía** (restaura ajustes y debloat, borra preferencias y vuelve al wizard).
 6. Opcional: **Apps de fondo…**, **Activar No molestar**, **Equipo → Debloat**, y pestaña **Monitor** para grabar FPS/temperaturas a CSV (`Descargas/WRBoost/`).
 
+**Si vienes de v0.1.x:** esas versiones estaban firmadas con otra clave. Desinstala una vez la app anterior e instala la v0.2.x/v0.3.x; desde la v0.2.0 en adelante las actualizaciones se instalan encima sin desinstalar. Antes de desinstalar la vieja versión, usa **Restaurar todo** si tenías ajustes aplicados.
+
 Notas por OEM:
 - **OxygenOS/ColorOS 16**: Shizuku necesita "Disable permission monitoring" activado en Opciones de desarrollador (oculto en español; se ve poniendo la app Ajustes en inglés).
 - **HyperOS/MIUI**: activar "Instalar vía USB" y "Depuración USB (ajustes de seguridad)" para instalar por ADB y para que Shizuku funcione completo.
@@ -80,7 +85,7 @@ Notas por OEM:
 - Solo se ejecutan comandos de un catálogo definido (no hay shell libre desde la UI).
 - Antes de escribir se guarda el valor original; **Restaurar todo** lo devuelve.
 - El debloat es manual y opcional: solo paquetes de una lista curada, nunca críticos (lista negra hard-codeada); se deshabilitan con `pm disable-user` y se reactivan con **Restaurar todo**. No se desinstala nada.
-- No tiene telemetría, cuentas ni publicidad. Solo usa internet para consultar la última release en GitHub (`api.github.com` / `github.com`) y descargar el APK de actualización cuando el usuario lo acepta; el resto de la app funciona sin conexión.
+- No tiene telemetría, cuentas ni publicidad. Solo usa internet para consultar la última release en GitHub (`api.github.com` / `github.com`) y descargar el APK de actualización cuando el usuario lo acepta; el resto de la app funciona sin conexión. El aviso automático al abrir se puede desactivar en **Equipo**.
 - Los ajustes de FPS/escala/modo de juego dependen de que el equipo exponga `cmd game`; si no, se indica como no soportado.
 
 ## Monitor en segundo plano
@@ -101,7 +106,9 @@ game_optimizer/
 ├─ CHANGELOG.md         historial de cambios por versión
 ├─ LICENSE              licencia MIT
 ├─ WRBoost.apk          APK de release firmada
+├─ .github/workflows/   CI (pruebas unitarias + build debug)
 ├─ docs/                logos vectoriales/PNG usados en este README
+├─ app/src/test/        pruebas unitarias JUnit
 ├─ app/src/main/java/com/martin/wrboost/
 │   ├─ Sh.java              shell vía Shizuku (UID shell)
 │   ├─ DeviceProfile.java   detección de equipo, OEM y capacidades reales
@@ -148,6 +155,17 @@ Para publicar una release, compilar el APK firmado (`assembleRelease`) y copiarl
 Copy-Item "game_optimizer\app\build\outputs\apk\release\app-release.apk" "game_optimizer\WRBoost.apk" -Force
 ```
 La firma de release se toma de `game_optimizer/keystore.properties` (ignorado por git) y de la keystore estable que se guarda fuera del repositorio. Sin ese archivo, `assembleRelease` genera un APK sin firmar. Esa keystore y sus contraseñas deben respaldarse en un lugar seguro: si se pierden, no se pueden publicar actualizaciones que se instalen encima de la app existente (los usuarios tendrían que desinstalar y reinstalar).
+
+## Verificación de descargas
+
+Cada release publica el APK como `WRBoost-vX.Y.Z.apk`, su archivo `WRBoost-vX.Y.Z.apk.sha256` y el SHA-256 en las notas del release.
+
+```powershell
+Get-FileHash .\WRBoost-v0.3.0.apk -Algorithm SHA256
+```
+```bash
+sha256sum -c WRBoost-v0.3.0.apk.sha256
+```
 
 ## Licencia
 

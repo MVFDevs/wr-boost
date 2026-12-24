@@ -3,6 +3,19 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.3.0] - 2026-12-24
+
+### Added
+- **Acerca de WR Boost** en Equipo: aviso de proyecto no oficial (sin afiliación con Riot Games ni fabricantes), licencia MIT, versión instalada y enlaces al repositorio y a Shizuku.
+- Interruptor **Aviso automático de actualizaciones** en Equipo; el botón **Buscar actualización** sigue disponible aunque se desactive.
+- Aviso de proyecto no oficial en la introducción del wizard.
+- CI de GitHub Actions (`.github/workflows/android.yml`) que ejecuta pruebas unitarias y build debug en push/PR.
+- README con badge de CI, notas de actualización desde v0.1.x y verificación de descargas por SHA-256; cada release publica también `WRBoost-vX.Y.Z.apk.sha256`.
+- `setTxt()` evita reescribir textos de UI sin cambios (menos parpadeo/eventos de accesibilidad).
+
+### Changed
+- El ícono de launcher volvió a ser el rayo genérico de WR Boost (se quitó el símbolo de Wild Rift del ícono para evitar confusión de marca; los logos dentro de la app se mantienen con el aviso de no afiliación).
+
 ## [0.2.2] - 2026-12-24
 
 ### Fixed
