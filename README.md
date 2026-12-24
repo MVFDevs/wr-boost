@@ -72,6 +72,8 @@ Las capacidades detectadas se muestran en el paso correspondiente del wizard, co
 
 **Si aparece Google Play Protect al actualizar:** es el análisis normal de Android para apps instaladas fuera de Play Store. Toca **Analizar app** y, cuando indique que la app parece segura, toca **Instalar**.
 
+**Reinicio del dispositivo:** la app intenta re-aplicar el perfil al reiniciar solo si Shizuku ya está activo en ese momento (poco frecuente: normalmente hay que iniciar Shizuku a mano). Si Shizuku no está activo, no hace nada; abrí la app y usá **Re-aplicar perfil**.
+
 Notas por OEM:
 - **OxygenOS/ColorOS 16**: Shizuku necesita "Disable permission monitoring" activado en Opciones de desarrollador (oculto en español; se ve poniendo la app Ajustes en inglés).
 - **HyperOS/MIUI**: activar "Instalar vía USB" y "Depuración USB (ajustes de seguridad)" para instalar por ADB y para que Shizuku funcione completo.
@@ -133,26 +135,23 @@ game_optimizer/
 
 ## Compilar
 
-Requiere JDK 17, Android SDK 36 y Gradle 8.11.1:
+Requiere JDK 17 y Android SDK 36 (`JAVA_HOME` y `ANDROID_HOME` apuntando a ellos). El Gradle wrapper descarga Gradle 8.11.1 automáticamente. Desde la raíz del repo:
 ```powershell
-$tool = "$env:TEMP\opencode\android-build"
-$env:JAVA_HOME = (Get-ChildItem "$tool\jdk_extract" -Directory | Select-Object -First 1).FullName
-$env:ANDROID_HOME = "$tool\sdk"
-& "$tool\gradle\gradle-8.11.1\bin\gradle.bat" -p "game_optimizer" assembleDebug
+.\gradlew.bat assembleDebug
 ```
 Instalar para desarrollo:
 ```powershell
-adb -s <serial> install -r game_optimizer\app\build\outputs\apk\debug\app-debug.apk
+adb -s <serial> install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 Pruebas unitarias:
 ```powershell
-& "$tool\gradle\gradle-8.11.1\bin\gradle.bat" -p "game_optimizer" testDebugUnitTest
+.\gradlew.bat testDebugUnitTest
 ```
 
 Para publicar una release, compilar el APK firmado (`assembleRelease`) y copiarlo como `WRBoost.apk`:
 ```powershell
-& "$tool\gradle\gradle-8.11.1\bin\gradle.bat" -p "game_optimizer" assembleRelease
-Copy-Item "game_optimizer\app\build\outputs\apk\release\app-release.apk" "game_optimizer\WRBoost.apk" -Force
+.\gradlew.bat assembleRelease
+Copy-Item "app\build\outputs\apk\release\app-release.apk" "WRBoost.apk" -Force
 ```
 La firma de release se toma de `game_optimizer/keystore.properties` (ignorado por git) y de la keystore estable que se guarda fuera del repositorio. Sin ese archivo, `assembleRelease` genera un APK sin firmar. Esa keystore y sus contraseñas deben respaldarse en un lugar seguro: si se pierden, no se pueden publicar actualizaciones que se instalen encima de la app existente (los usuarios tendrían que desinstalar y reinstalar).
 
@@ -160,11 +159,13 @@ La firma de release se toma de `game_optimizer/keystore.properties` (ignorado po
 
 Cada release publica el APK como `WRBoost-vX.Y.Z.apk`, su archivo `WRBoost-vX.Y.Z.apk.sha256` y el SHA-256 en las notas del release.
 
+Reemplaza `X.Y.Z` por la versión descargada:
 ```powershell
-Get-FileHash .\WRBoost-v0.3.2.apk -Algorithm SHA256
+$apk = "WRBoost-vX.Y.Z.apk"
+Get-FileHash $apk -Algorithm SHA256
 ```
 ```bash
-sha256sum -c WRBoost-v0.3.2.apk.sha256
+sha256sum -c WRBoost-vX.Y.Z.apk.sha256
 ```
 
 ## Licencia

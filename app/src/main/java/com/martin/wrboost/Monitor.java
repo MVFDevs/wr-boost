@@ -2,10 +2,12 @@ package com.martin.wrboost;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.hardware.display.DisplayManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
+import android.view.Display;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -37,7 +39,7 @@ final class Monitor {
 
     private Monitor() {}
 
-    static Muestra muestrear(String pkg) {
+    static Muestra muestrear(Context c, String pkg) {
         if (!Sh.ready() || pkg == null || pkg.isEmpty()) return null;
         Muestra m = new Muestra();
         m.time = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date());
@@ -74,10 +76,18 @@ final class Monitor {
                         + "echo MAV:$(grep -m1 MemAvailable /proc/meminfo)\n"
                         + "echo KS:$(dumpsys cpuinfo | grep -m1 'kswapd0')");
         if (st != null) parseStatus(st, m);
+        // Respaldo para Android 11/OEM sin mActiveRenderFrameRate en dumpsys display.
+        if (m.activeHz <= 0 && c != null) {
+            try {
+                DisplayManager dm = (DisplayManager) c.getSystemService(Context.DISPLAY_SERVICE);
+                Display d = dm != null ? dm.getDisplay(Display.DEFAULT_DISPLAY) : null;
+                if (d != null) m.activeHz = Math.round(d.getRefreshRate());
+            } catch (Throwable ignored) {}
+        }
         return m;
     }
 
-    private static void parseTrace(String tr, int pid, Muestra m) {
+    static void parseTrace(String tr, int pid, Muestra m) {
         List<Integer> rates = new ArrayList<>();
         List<Integer> loads = new ArrayList<>();
         List<Integer> freqs = new ArrayList<>();
@@ -150,7 +160,7 @@ final class Monitor {
         }
     }
 
-    private static void parseStatus(String st, Muestra m) {
+    static void parseStatus(String st, Muestra m) {
         long swapTotalKb = 0, swapFreeKb = 0;
         for (String line : st.split("\n")) {
             if (line.startsWith("SWT:")) {
@@ -234,39 +244,45 @@ final class Monitor {
     // Guarda el CSV en Descargas/WRBoost (API 29+) o en la carpeta externa de la app. Devuelve la ruta visible o null.
     static String publicar(Context c, String csvTexto, String name) {
         byte[] data = csvTexto.getBytes(StandardCharsets.UTF_8);
-        Uri uri = null;
-        try {
-            if (Build.VERSION.SDK_INT >= 29) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            Uri uri = null;
+            try {
                 ContentValues cv = new ContentValues();
                 cv.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                 cv.put(MediaStore.MediaColumns.MIME_TYPE, "text/csv");
                 cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/WRBoost");
                 uri = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
-                if (uri == null) return null;
-                try (OutputStream os = c.getContentResolver().openOutputStream(uri)) {
-                    if (os == null) {
-                        c.getContentResolver().delete(uri, null, null);
-                        return null;
+                if (uri != null) {
+                    try (OutputStream os = c.getContentResolver().openOutputStream(uri)) {
+                        if (os != null) {
+                            os.write(data);
+                            return "Downloads/WRBoost/" + name;
+                        }
                     }
-                    os.write(data);
-                }
-                return "Downloads/WRBoost/" + name;
-            } else {
-                File dir = c.getExternalFilesDir("monitor");
-                if (dir == null) return null;
-                if (!dir.exists()) dir.mkdirs();
-                File f = new File(dir, name);
-                try (FileOutputStream fos = new FileOutputStream(f)) {
-                    fos.write(data);
-                }
-                return f.getAbsolutePath();
-            }
-        } catch (Throwable t) {
-            if (uri != null) {
-                try {
                     c.getContentResolver().delete(uri, null, null);
-                } catch (Throwable ignored) {}
+                }
+            } catch (Throwable t) {
+                if (uri != null) {
+                    try {
+                        c.getContentResolver().delete(uri, null, null);
+                    } catch (Throwable ignored) {}
+                }
             }
+        }
+        return publicarExterno(c, data, name);
+    }
+
+    private static String publicarExterno(Context c, byte[] data, String name) {
+        try {
+            File dir = c.getExternalFilesDir("monitor");
+            if (dir == null) return null;
+            if (!dir.exists()) dir.mkdirs();
+            File f = new File(dir, name);
+            try (FileOutputStream fos = new FileOutputStream(f)) {
+                fos.write(data);
+            }
+            return f.getAbsolutePath();
+        } catch (Throwable t) {
             return null;
         }
     }

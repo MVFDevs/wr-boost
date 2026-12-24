@@ -93,7 +93,7 @@ final class Sh {
                 } catch (Throwable ignored) {}
                 if (System.nanoTime() >= deadline) break;
                 try {
-                    Thread.sleep(20);
+                    Thread.sleep(120);
                 } catch (InterruptedException e) {
                     break;
                 }

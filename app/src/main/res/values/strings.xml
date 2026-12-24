@@ -69,6 +69,8 @@
     <string name="toast_apply_fail">No se pudo aplicar: Shizuku no conectado</string>
     <string name="toast_restored">Ajustes restaurados</string>
     <string name="toast_restore_fail">No se pudo restaurar: Shizuku no conectado</string>
+    <string name="err_apply_fail">No se pudo aplicar el perfil; revisa Shizuku y los permisos</string>
+    <string name="err_restore_fail">No se pudo restaurar; revisa Shizuku y los permisos</string>
     <string name="toast_no_link">No se pudo abrir el enlace en este equipo</string>
     <string name="toast_action_fail">No se pudo completar la acción</string>
 
@@ -92,7 +94,6 @@
     <string name="android_format">%1$s (API %2$d)</string>
     <string name="panel_format">%1$d Hz máx.</string>
     <string name="active_format">%1$d Hz</string>
-    <string name="hz_join">%1$d Hz</string>
     <string name="skin_oplus">OxygenOS / ColorOS</string>
     <string name="skin_xiaomi">HyperOS / MIUI</string>
     <string name="skin_samsung">One UI</string>
@@ -271,6 +272,7 @@
     <string name="update_later">Más tarde</string>
     <string name="update_none">Ya tienes la última versión (%1$s)</string>
     <string name="update_error">No se pudo comprobar si hay actualizaciones. Revisa la conexión a internet.</string>
+    <string name="update_error_asset">La última versión no incluye el APK esperado (WRBoost-vX.Y.Z.apk).</string>
     <string name="update_download_fail">No se pudo descargar la actualización</string>
     <string name="update_install_fail">No se pudo instalar la actualización</string>
     <string name="update_installed">Actualización instalada</string>

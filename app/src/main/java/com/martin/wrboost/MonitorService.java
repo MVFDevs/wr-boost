@@ -42,6 +42,7 @@ public class MonitorService extends Service {
     static volatile String lastSavedPath = null;
 
     private final Object lock = new Object();
+    private final Object stateLock = new Object();
     private final AtomicInteger runSeq = new AtomicInteger(0);
     private ExecutorService control;
     private Thread worker;
@@ -76,23 +77,28 @@ public class MonitorService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
         if (ACTION_START.equals(action)) {
-            if (recording) return START_NOT_STICKY;
-            crearCanal();
-            try {
-                startForeground(NOTIF_ID, buildNotification());
-            } catch (Throwable ignored) {}
-            recording = true;
-            sampleCount = 0;
-            lastMuestra = null;
-            lastSavedPath = null;
-            prefs.edit().putBoolean(PREF_REC, true).apply();
-            final int myRun = runSeq.incrementAndGet();
-            control.execute(() -> beginSession(myRun));
+            synchronized (stateLock) {
+                if (recording) return START_NOT_STICKY;
+                crearCanal();
+                try {
+                    startForeground(NOTIF_ID, buildNotification());
+                } catch (Throwable ignored) {}
+                recording = true;
+                sampleCount = 0;
+                lastMuestra = null;
+                lastSavedPath = null;
+                prefs.edit().putBoolean(PREF_REC, true).apply();
+                final int myRun = runSeq.incrementAndGet();
+                control.execute(() -> beginSession(myRun));
+            }
         } else if (ACTION_STOP.equals(action)) {
-            if (recording) {
-                recording = false;
-                runSeq.incrementAndGet();
-                control.execute(this::endSession);
+            synchronized (stateLock) {
+                if (recording) {
+                    recording = false;
+                    final int stoppedRun = runSeq.incrementAndGet();
+                    final int stopId = startId;
+                    control.execute(() -> endSession(stoppedRun, stopId));
+                }
             }
         }
         return START_NOT_STICKY;
@@ -100,12 +106,14 @@ public class MonitorService extends Service {
 
     @Override
     public void onTimeout(int startId, int fgsType) {
-        if (recording) {
-            recording = false;
-            runSeq.incrementAndGet();
-            control.execute(this::endSession);
-        } else {
-            stopSelf(startId);
+        synchronized (stateLock) {
+            if (recording) {
+                recording = false;
+                final int stoppedRun = runSeq.incrementAndGet();
+                control.execute(() -> endSession(stoppedRun, startId));
+            } else {
+                stopSelf(startId);
+            }
         }
     }
 
@@ -161,7 +169,7 @@ public class MonitorService extends Service {
                     }
                     Monitor.Muestra m = null;
                     try {
-                        m = Monitor.muestrear(Juegos.WILD_RIFT);
+                        m = Monitor.muestrear(MonitorService.this, Juegos.WILD_RIFT);
                     } catch (Throwable ignored) {}
                     if (m != null && recording && runSeq.get() == myRun) {
                         boolean written;
@@ -196,8 +204,8 @@ public class MonitorService extends Service {
         }
     }
 
-    // Corre en el hilo de control (fuera del hilo principal). runSeq ya invalido al worker anterior.
-    private void endSession() {
+    // Corre en el hilo de control (fuera del hilo principal). stoppedRun ya fue invalidado al detener.
+    private void endSession(int stoppedRun, int stopStartId) {
         Thread w = worker;
         worker = null;
         if (w != null) {
@@ -219,27 +227,38 @@ public class MonitorService extends Service {
                         guardarUltimo(this, csv);
                         prefs.edit().putString("last_monitor_name", name).apply();
                         path = Monitor.publicar(this, csv, name);
+                        if (path != null) {
+                            try {
+                                f.delete();
+                            } catch (Throwable ignored) {}
+                        }
+                    } else {
+                        try {
+                            f.delete();
+                        } catch (Throwable ignored) {}
                     }
                 }
             } catch (Throwable ignored) {}
-            try {
-                f.delete();
-            } catch (Throwable ignored) {}
         }
-        lastSavedPath = path;
-        if (!recording) {
-            prefs.edit().putBoolean(PREF_REC, false).apply();
-            try {
-                stopForeground(true);
-            } catch (Throwable ignored) {}
-            stopSelf();
+        synchronized (stateLock) {
+            boolean stale = runSeq.get() != stoppedRun;
+            if (!recording) lastSavedPath = path;
+            if (!stale && !recording) {
+                prefs.edit().putBoolean(PREF_REC, false).apply();
+                try {
+                    stopForeground(true);
+                } catch (Throwable ignored) {}
+                stopSelfResult(stopStartId);
+            }
         }
     }
 
     @Override
     public void onDestroy() {
-        recording = false;
-        runSeq.incrementAndGet();
+        synchronized (stateLock) {
+            recording = false;
+            runSeq.incrementAndGet();
+        }
         if (worker != null) worker.interrupt();
         if (control != null) control.shutdownNow();
         super.onDestroy();

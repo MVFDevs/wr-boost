@@ -3,6 +3,18 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.3.3] - 2026-12-24
+
+### Fixed
+- `MonitorService`: transición detener/iniciar serializada con `stateLock` y `runSeq`/`stopSelfResult` (ya no puede matar una grabación nueva al finalizar la anterior). El CSV pendiente solo se borra si se publicó correctamente; si falla Descargas se intenta la carpeta externa de la app.
+- Monitor: frecuencia de refresco activa con respaldo vía `DisplayManager` cuando `dumpsys display` no trae `mActiveRenderFrameRate` (Android 11/OEM).
+- El permiso de notificaciones pendiente para iniciar grabación se conserva con `onSaveInstanceState`.
+- Avisos de error separados para fallos de comando con Shizuku conectado; el actualizador distingue error de red de release sin el APK esperado.
+- `Sh.exec()` consulta el estado del proceso cada 120 ms en vez de 20 ms.
+- Se agregó Gradle wrapper (`gradlew`, `gradlew.bat`) y CI/README lo usan.
+- Pruebas nuevas para `Monitor.parseStatus/parseTrace`, `Update` y comandos/parseo del debloat (16 pruebas en total).
+- Limpieza: string `hz_join` sin uso, README con verificación genérica y nota sobre `BootReceiver`.
+
 ## [0.3.2] - 2026-12-24
 
 ### Changed

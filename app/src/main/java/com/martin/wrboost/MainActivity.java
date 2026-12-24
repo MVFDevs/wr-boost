@@ -66,7 +66,7 @@ public class MainActivity extends Activity {
     private static final int WIZ_STEPS = 4;
     private static final String ACTION_INSTALL_RESULT = "com.martin.wrboost.action.INSTALL_RESULT";
     private static final String UPDATE_API = "https://api.github.com/repos/MVFDevs/wr-boost/releases/latest";
-    private static final long MAX_UPDATE_BYTES = 50L * 1024 * 1024;
+    private static final int UPDATE_OK = 0, UPDATE_NET = 1, UPDATE_NO_ASSET = 2;
 
     private static final int C_BG = 0xFF0E1116;
     private static final int C_CARD = 0xFF161B22;
@@ -110,6 +110,16 @@ public class MainActivity extends Activity {
             this.tag = tag;
             this.notes = notes;
             this.apkUrl = apkUrl;
+        }
+    }
+
+    private static final class UpdateResult {
+        final UpdateInfo info;
+        final int error;
+
+        UpdateResult(UpdateInfo info, int error) {
+            this.info = info;
+            this.error = error;
         }
     }
 
@@ -170,6 +180,9 @@ public class MainActivity extends Activity {
         prefs = getSharedPreferences(Cat.PREFS, MODE_PRIVATE);
         activeGame = prefs.getString("activeGame", "");
         activePreset = prefs.getInt("preset:" + activeGame, 60);
+        if (savedInstanceState != null) {
+            pendingRecordStart = savedInstanceState.getBoolean("pending_record_start", false);
+        }
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(C_BG);
@@ -400,6 +413,12 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(ticker);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("pending_record_start", pendingRecordStart);
     }
 
     @Override
@@ -1102,7 +1121,7 @@ public class MainActivity extends Activity {
                 btnAnAction.setVisibility(View.GONE);
                 resetStatusRows();
                 rebuildGames();
-                Toast.makeText(this, ok ? R.string.an_applied : R.string.toast_apply_fail, Toast.LENGTH_LONG).show();
+                Toast.makeText(this, ok ? R.string.an_applied : R.string.err_apply_fail, Toast.LENGTH_LONG).show();
                 tick();
             });
         });
@@ -1119,7 +1138,7 @@ public class MainActivity extends Activity {
         runSample(() -> {
             Monitor.Muestra m = null;
             try {
-                m = Monitor.muestrear(fg);
+                m = Monitor.muestrear(this, fg);
             } catch (Throwable ignored) {}
             final Monitor.Muestra fm = m;
             runOnUiThread(() -> {
@@ -1523,7 +1542,7 @@ public class MainActivity extends Activity {
         runBg(() -> {
             final boolean ok = Cat.aplicar(this, fdp, fg, fp, fs);
             final boolean conJuego = ok && fdp != null && fdp.cmdGame && fg != null && !fg.isEmpty();
-            final int msgRes = ok ? (conJuego ? R.string.toast_applied : R.string.toast_applied_sys) : R.string.toast_apply_fail;
+            final int msgRes = ok ? (conJuego ? R.string.toast_applied : R.string.toast_applied_sys) : R.string.err_apply_fail;
             final String msg = getString(msgRes);
             runOnUiThread(() -> {
                 if (destroyed) return;
@@ -1555,7 +1574,7 @@ public class MainActivity extends Activity {
         beginActionLoading(getString(R.string.loading_restore));
         runBg(() -> {
             final boolean ok = Cat.restaurar(this);
-            final String msg = getString(ok ? R.string.toast_restored : R.string.toast_restore_fail);
+            final String msg = getString(ok ? R.string.toast_restored : R.string.err_restore_fail);
             runOnUiThread(() -> {
                 if (destroyed) return;
                 endActionLoading();
@@ -2013,7 +2032,7 @@ public class MainActivity extends Activity {
         }
     }
 
-    private UpdateInfo fetchLatestRelease() {
+    private UpdateResult fetchLatestRelease() {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(UPDATE_API).openConnection();
@@ -2021,7 +2040,7 @@ public class MainActivity extends Activity {
             conn.setReadTimeout(15000);
             conn.setRequestProperty("Accept", "application/vnd.github+json");
             conn.setRequestProperty("User-Agent", "WRBoost");
-            if (conn.getResponseCode() != 200) return null;
+            if (conn.getResponseCode() != 200) return new UpdateResult(null, UPDATE_NET);
             StringBuilder sb = new StringBuilder();
             try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
@@ -2030,7 +2049,7 @@ public class MainActivity extends Activity {
             JSONObject o = new JSONObject(sb.toString());
             String tag = o.optString("tag_name", "");
             String notes = o.optString("body", "");
-            String expected = "WRBoost-v" + (tag.startsWith("v") || tag.startsWith("V") ? tag.substring(1) : tag) + ".apk";
+            String expected = Update.assetName(tag);
             String apkUrl = null;
             JSONArray assets = o.optJSONArray("assets");
             if (assets != null) {
@@ -2043,10 +2062,10 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-            if (tag.isEmpty() || apkUrl == null || apkUrl.isEmpty()) return null;
-            return new UpdateInfo(tag, notes, apkUrl);
+            if (tag.isEmpty() || apkUrl == null || apkUrl.isEmpty()) return new UpdateResult(null, UPDATE_NO_ASSET);
+            return new UpdateResult(new UpdateInfo(tag, notes, apkUrl), UPDATE_OK);
         } catch (Throwable t) {
-            return null;
+            return new UpdateResult(null, UPDATE_NET);
         } finally {
             if (conn != null) conn.disconnect();
         }
@@ -2059,15 +2078,19 @@ public class MainActivity extends Activity {
         if (manual && btnCheckUpdate != null) btnCheckUpdate.setEnabled(false);
         final String actual = versionInstalada();
         new Thread(() -> {
-            final UpdateInfo info = fetchLatestRelease();
+            final UpdateResult result = fetchLatestRelease();
             runOnUiThread(() -> {
                 updateCheckBusy = false;
                 if (btnCheckUpdate != null) btnCheckUpdate.setEnabled(true);
                 if (destroyed) return;
-                if (info == null) {
-                    if (manual) Toast.makeText(this, R.string.update_error, Toast.LENGTH_LONG).show();
+                if (result.error != UPDATE_OK || result.info == null) {
+                    if (manual) {
+                        int msg = result.error == UPDATE_NO_ASSET ? R.string.update_error_asset : R.string.update_error;
+                        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                    }
                     return;
                 }
+                final UpdateInfo info = result.info;
                 if (!Version.isNewer(info.tag, actual)) {
                     if (manual) Toast.makeText(this, getString(R.string.update_none, actual), Toast.LENGTH_SHORT).show();
                     return;
@@ -2147,14 +2170,14 @@ public class MainActivity extends Activity {
                 }
                 if (code != 200) return false;
                 long declared = conn.getContentLengthLong();
-                if (declared > MAX_UPDATE_BYTES) return false;
+                if (declared > 0 && !Update.fitsSize(declared)) return false;
                 long total = 0;
                 try (InputStream in = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(out)) {
                     byte[] buf = new byte[8192];
                     int r;
                     while ((r = in.read(buf)) > 0) {
                         total += r;
-                        if (total > MAX_UPDATE_BYTES) {
+                        if (!Update.fitsSize(total)) {
                             out.delete();
                             return false;
                         }
