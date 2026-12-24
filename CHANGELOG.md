@@ -3,6 +3,12 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.3.1] - 2026-12-24
+
+### Fixed
+- Actualización desde Ajustes de "instalar apps desconocidas": la URL pendiente se guarda en preferencias, así la descarga continúa aunque Android recree la Activity al volver.
+- README: nota sobre Google Play Protect al actualizar (tocar **Analizar app** y luego **Instalar** si aparece el aviso).
+
 ## [0.3.0] - 2026-12-24
 
 ### Added

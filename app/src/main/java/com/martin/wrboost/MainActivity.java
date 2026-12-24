@@ -101,7 +101,6 @@ public class MainActivity extends Activity {
     private LinearLayout statusRowsBox, gamesBox, presetsBox, deviceBox, monBox, anRowsBox, anRecsBox;
     private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction, btnApplyNow, btnAnClose, btnFullReset, btnCheckUpdate;
     private boolean updateCheckBusy = false;
-    private String pendingUpdateUrl;
 
     private static final class UpdateInfo {
         final String tag, notes, apkUrl;
@@ -388,10 +387,10 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         handler.post(ticker);
-        if (pendingUpdateUrl != null && Build.VERSION.SDK_INT >= 26 && getPackageManager().canRequestPackageInstalls()) {
-            String url = pendingUpdateUrl;
-            pendingUpdateUrl = null;
-            startUpdateDownload(url);
+        String pendingUrl = prefs.getString("update_pending_url", "");
+        if (!pendingUrl.isEmpty() && Build.VERSION.SDK_INT >= 26 && getPackageManager().canRequestPackageInstalls()) {
+            prefs.edit().remove("update_pending_url").apply();
+            startUpdateDownload(pendingUrl);
         }
     }
 
@@ -2060,7 +2059,7 @@ public class MainActivity extends Activity {
 
     private void downloadAndInstall(String apkUrl) {
         if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-            pendingUpdateUrl = apkUrl;
+            prefs.edit().putString("update_pending_url", apkUrl).apply();
             try {
                 startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
                 Toast.makeText(this, R.string.update_permission_msg, Toast.LENGTH_LONG).show();

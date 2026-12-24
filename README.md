@@ -72,6 +72,8 @@ Las capacidades detectadas se muestran en el paso correspondiente del wizard, co
 
 **Si vienes de v0.1.x:** esas versiones estaban firmadas con otra clave. Desinstala una vez la app anterior e instala la v0.2.x/v0.3.x; desde la v0.2.0 en adelante las actualizaciones se instalan encima sin desinstalar. Antes de desinstalar la vieja versión, usa **Restaurar todo** si tenías ajustes aplicados.
 
+**Si aparece Google Play Protect al actualizar:** es el análisis normal de Android para apps instaladas fuera de Play Store. Toca **Analizar app** y, cuando indique que la app parece segura, toca **Instalar**.
+
 Notas por OEM:
 - **OxygenOS/ColorOS 16**: Shizuku necesita "Disable permission monitoring" activado en Opciones de desarrollador (oculto en español; se ve poniendo la app Ajustes en inglés).
 - **HyperOS/MIUI**: activar "Instalar vía USB" y "Depuración USB (ajustes de seguridad)" para instalar por ADB y para que Shizuku funcione completo.
@@ -161,10 +163,10 @@ La firma de release se toma de `game_optimizer/keystore.properties` (ignorado po
 Cada release publica el APK como `WRBoost-vX.Y.Z.apk`, su archivo `WRBoost-vX.Y.Z.apk.sha256` y el SHA-256 en las notas del release.
 
 ```powershell
-Get-FileHash .\WRBoost-v0.3.0.apk -Algorithm SHA256
+Get-FileHash .\WRBoost-v0.3.1.apk -Algorithm SHA256
 ```
 ```bash
-sha256sum -c WRBoost-v0.3.0.apk.sha256
+sha256sum -c WRBoost-v0.3.1.apk.sha256
 ```
 
 ## Licencia
