@@ -137,6 +137,10 @@ Instalar para desarrollo:
 ```powershell
 adb -s <serial> install -r game_optimizer\app\build\outputs\apk\debug\app-debug.apk
 ```
+Pruebas unitarias:
+```powershell
+& "$tool\gradle\gradle-8.11.1\bin\gradle.bat" -p "game_optimizer" testDebugUnitTest
+```
 
 Para publicar una release, compilar el APK firmado (`assembleRelease`) y copiarlo como `WRBoost.apk`:
 ```powershell

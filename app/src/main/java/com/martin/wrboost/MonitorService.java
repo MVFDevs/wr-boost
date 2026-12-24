@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 import android.os.SystemClock;
 
 import java.io.File;
@@ -19,6 +20,9 @@ import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
 
 // Grabacion del monitor en segundo plano: sigue muestreando con el juego en primer plano
 // y guarda cada fila a disco para no perder datos si el proceso muere.
@@ -30,6 +34,7 @@ public class MonitorService extends Service {
     private static final String PENDING = "monitor_pending.csv";
     private static final String PREF_REC = "monitor_recording";
     private static final long PERIOD_MS = 9000;
+    private static final long SCREEN_OFF_SLEEP_MS = 30000;
 
     static volatile boolean recording = false;
     static volatile Monitor.Muestra lastMuestra = null;
@@ -37,8 +42,11 @@ public class MonitorService extends Service {
     static volatile String lastSavedPath = null;
 
     private final Object lock = new Object();
+    private final AtomicInteger runSeq = new AtomicInteger(0);
+    private ExecutorService control;
     private Thread worker;
     private SharedPreferences prefs;
+    private PowerManager power;
 
     static void start(Context c) {
         Intent i = new Intent(c, MonitorService.class).setAction(ACTION_START);
@@ -55,6 +63,8 @@ public class MonitorService extends Service {
     public void onCreate() {
         super.onCreate();
         prefs = getSharedPreferences(Cat.PREFS, MODE_PRIVATE);
+        power = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        control = Executors.newSingleThreadExecutor();
     }
 
     @Override
@@ -65,9 +75,38 @@ public class MonitorService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent != null ? intent.getAction() : null;
-        if (ACTION_START.equals(action)) startRecording();
-        else if (ACTION_STOP.equals(action)) stopRecording();
+        if (ACTION_START.equals(action)) {
+            if (recording) return START_NOT_STICKY;
+            crearCanal();
+            try {
+                startForeground(NOTIF_ID, buildNotification());
+            } catch (Throwable ignored) {}
+            recording = true;
+            sampleCount = 0;
+            lastMuestra = null;
+            lastSavedPath = null;
+            prefs.edit().putBoolean(PREF_REC, true).apply();
+            final int myRun = runSeq.incrementAndGet();
+            control.execute(() -> beginSession(myRun));
+        } else if (ACTION_STOP.equals(action)) {
+            if (recording) {
+                recording = false;
+                runSeq.incrementAndGet();
+                control.execute(this::endSession);
+            }
+        }
         return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onTimeout(int startId, int fgsType) {
+        if (recording) {
+            recording = false;
+            runSeq.incrementAndGet();
+            control.execute(this::endSession);
+        } else {
+            stopSelf(startId);
+        }
     }
 
     private void crearCanal() {
@@ -100,17 +139,8 @@ public class MonitorService extends Service {
         return b.build();
     }
 
-    private void startRecording() {
-        if (recording) return;
-        crearCanal();
-        try {
-            startForeground(NOTIF_ID, buildNotification());
-        } catch (Throwable ignored) {}
-        sampleCount = 0;
-        lastMuestra = null;
-        lastSavedPath = null;
-        recording = true;
-        prefs.edit().putBoolean(PREF_REC, true).apply();
+    private void beginSession(final int myRun) {
+        if (runSeq.get() != myRun) return;
         try {
             FileOutputStream fos = new FileOutputStream(new File(getFilesDir(), PENDING), false);
             fos.write((Monitor.CSV_HEADER + "\n").getBytes(StandardCharsets.UTF_8));
@@ -119,13 +149,24 @@ public class MonitorService extends Service {
         worker = new Thread(new Runnable() {
             @Override
             public void run() {
-                while (recording) {
+                while (recording && runSeq.get() == myRun) {
                     long t0 = SystemClock.elapsedRealtime();
-                    Monitor.Muestra m = Monitor.muestrear(Juegos.WILD_RIFT);
-                    if (m != null && recording) {
+                    if (power != null && !power.isInteractive()) {
+                        try {
+                            Thread.sleep(SCREEN_OFF_SLEEP_MS);
+                        } catch (InterruptedException e) {
+                            break;
+                        }
+                        continue;
+                    }
+                    Monitor.Muestra m = null;
+                    try {
+                        m = Monitor.muestrear(Juegos.WILD_RIFT);
+                    } catch (Throwable ignored) {}
+                    if (m != null && recording && runSeq.get() == myRun) {
                         boolean written;
                         synchronized (lock) {
-                            written = recording && appendRow(m);
+                            written = recording && runSeq.get() == myRun && appendRow(m);
                         }
                         if (written) {
                             lastMuestra = m;
@@ -155,16 +196,14 @@ public class MonitorService extends Service {
         }
     }
 
-    private void stopRecording() {
-        if (!recording) {
-            stopSelf();
-            return;
-        }
-        recording = false;
-        if (worker != null) {
-            worker.interrupt();
+    // Corre en el hilo de control (fuera del hilo principal). runSeq ya invalido al worker anterior.
+    private void endSession() {
+        Thread w = worker;
+        worker = null;
+        if (w != null) {
+            w.interrupt();
             try {
-                worker.join(400);
+                w.join(1500);
             } catch (InterruptedException ignored) {}
         }
         String path = null;
@@ -188,17 +227,21 @@ public class MonitorService extends Service {
             } catch (Throwable ignored) {}
         }
         lastSavedPath = path;
-        prefs.edit().putBoolean(PREF_REC, false).apply();
-        try {
-            stopForeground(true);
-        } catch (Throwable ignored) {}
-        stopSelf();
+        if (!recording) {
+            prefs.edit().putBoolean(PREF_REC, false).apply();
+            try {
+                stopForeground(true);
+            } catch (Throwable ignored) {}
+            stopSelf();
+        }
     }
 
     @Override
     public void onDestroy() {
         recording = false;
+        runSeq.incrementAndGet();
         if (worker != null) worker.interrupt();
+        if (control != null) control.shutdownNow();
         super.onDestroy();
     }
 

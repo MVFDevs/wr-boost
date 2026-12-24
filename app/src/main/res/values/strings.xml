@@ -70,6 +70,7 @@
     <string name="toast_restored">Ajustes restaurados</string>
     <string name="toast_restore_fail">No se pudo restaurar: Shizuku no conectado</string>
     <string name="toast_no_link">No se pudo abrir el enlace en este equipo</string>
+    <string name="toast_action_fail">No se pudo completar la acción</string>
 
     <string name="dev_model">Modelo</string>
     <string name="dev_oem">Fabricante / skin</string>
@@ -185,6 +186,7 @@
     <string name="cap_game_custom">Game Space: modo custom para el juego elegido</string>
     <string name="cap_game_custom_no_game">Game Space: modo custom no disponible para este juego</string>
     <string name="cap_game_custom_no">Game Space: modo custom no soportado</string>
+    <string name="cap_game_custom_unknown">Game Space: modo custom (no se pudo verificar; requiere Shizuku y el juego instalado)</string>
     <string name="cap_match">Coincidir refresco del panel con el juego</string>
     <string name="cap_match_no">Coincidir refresco del panel con el juego: no soportado</string>
     <string name="cap_refresh">Refresco del sistema (min/peak) y animaciones</string>

@@ -9,6 +9,7 @@ public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context context, Intent intent) {
         final Context c = context.getApplicationContext();
+        final PendingResult pending = goAsync();
         new Thread(() -> {
             try {
                 SharedPreferences prefs = c.getSharedPreferences(Cat.PREFS, Context.MODE_PRIVATE);
@@ -17,8 +18,13 @@ public class BootReceiver extends BroadcastReceiver {
                 int preset = prefs.getInt("lastPreset", 60);
                 float escala = prefs.getFloat("scale:" + pkg, Cat.escala(preset));
                 DeviceProfile dp = DeviceProfile.load(c);
-                Cat.aplicar(c, dp, pkg, preset, escala);
-            } catch (Throwable ignored) {}
-        }).start();
+                if (dp != null) Cat.aplicar(c, dp, pkg, preset, escala);
+            } catch (Throwable ignored) {
+            } finally {
+                try {
+                    pending.finish();
+                } catch (Throwable ignored) {}
+            }
+        }, "wrboost-boot").start();
     }
 }

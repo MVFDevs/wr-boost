@@ -105,15 +105,16 @@ final class Debloat {
         Set<String> ok = new LinkedHashSet<>();
         for (String pkg : pkgs) if (pkg != null && !esCritico(pkg)) ok.add(pkg);
         if (ok.isEmpty()) return 0;
-        StringBuilder cmd = new StringBuilder();
+        StringBuilder cmd = new StringBuilder("fail=0; ");
         for (String pkg : ok) {
-            cmd.append(habilitar ? "pm enable --user 0 " : "pm disable-user --user 0 ").append(pkg).append("; ");
+            cmd.append(habilitar ? "pm enable --user 0 " : "pm disable-user --user 0 ")
+                    .append(pkg).append(" || fail=1; ");
         }
-        cmd.append("pm list packages -d");
-        String out = Sh.shell(cmd.toString());
-        if (out == null) return 0;
+        cmd.append("pm list packages -d; exit $fail");
+        Sh.Result res = Sh.exec(cmd.toString());
+        if (res.code == -1 || res.code == -2) return 0;
         Set<String> dis = new HashSet<>();
-        for (String line : out.split("\n")) {
+        for (String line : res.out.split("\n")) {
             line = line.trim();
             if (line.startsWith("package:")) dis.add(line.substring("package:".length()).trim());
         }

@@ -52,22 +52,26 @@ final class Monitor {
         }
         m.running = pid > 0 ? 1 : 0;
 
-        // 1) atrace de 1 s: FPS renderizado, carga/frecuencia GPU y frame pacing (mismos tags que el monitor PC).
-        String tr = Sh.shell("atrace -t 1 gfx 2>/dev/null | grep -E 'RenderRate|gpu_3d_loading|gpu_freq|QueuedBuffer'");
-        if (tr != null) parseTrace(tr, pid, m);
+        // 1) atrace de 1 s solo si el juego esta corriendo: FPS, GPU y frame pacing.
+        if (pid > 0) {
+            String tr = Sh.shell("atrace -t 1 gfx 2>/dev/null | grep -E 'RenderRate|gpu_3d_loading|gpu_freq|QueuedBuffer'");
+            if (tr != null) parseTrace(tr, pid, m);
+        }
 
-        // 2) Estado termico, memoria, refresco y bateria en una sola llamada.
+        // 2) Estado termico, memoria, refresco y bateria en una sola llamada (un solo dumpsys de cada tipo).
         String st = Sh.shell(
-                "echo TH:$(dumpsys thermalservice | grep -m1 'Thermal Status')\n"
-                        + "dumpsys thermalservice | grep -E 'mName=CPU|mName=GPU|mName=SKIN' | sed 's/^/TMP:/'\n"
-                        + "echo PSS:$(dumpsys meminfo " + pkg + " 2>/dev/null | grep -m1 'TOTAL PSS')\n"
-                        + "echo FREE:$(dumpsys meminfo | grep -m1 'Free RAM')\n"
+                "TS=$(dumpsys thermalservice); "
+                        + "echo TH:$(echo \"$TS\" | grep -m1 'Thermal Status')\n"
+                        + "echo \"$TS\" | grep -E 'mName=CPU|mName=GPU|mName=SKIN' | sed 's/^/TMP:/'\n"
+                        + (pid > 0 ? "echo PSS:$(dumpsys meminfo " + pkg + " 2>/dev/null | grep -m1 'TOTAL PSS')\n" : "")
+                        + "MI=$(dumpsys meminfo); "
+                        + "echo FREE:$(echo \"$MI\" | grep -m1 'Free RAM')\n"
+                        + "echo ZR:$(echo \"$MI\" | grep -m1 'ZRAM:')\n"
                         + "echo HZ:$(dumpsys display | grep -m1 mActiveRenderFrameRate)\n"
                         + "echo BT:$(dumpsys battery | grep -m1 temperature)\n"
                         + "echo SWT:$(grep -m1 SwapTotal /proc/meminfo)\n"
                         + "echo SWF:$(grep -m1 SwapFree /proc/meminfo)\n"
                         + "echo MAV:$(grep -m1 MemAvailable /proc/meminfo)\n"
-                        + "echo ZR:$(dumpsys meminfo | grep -m1 'ZRAM:')\n"
                         + "echo KS:$(dumpsys cpuinfo | grep -m1 'kswapd0')");
         if (st != null) parseStatus(st, m);
         return m;
@@ -228,40 +232,41 @@ final class Monitor {
     }
 
     // Guarda el CSV en Descargas/WRBoost (API 29+) o en la carpeta externa de la app. Devuelve la ruta visible o null.
-    static String guardarCsv(Context c, List<Muestra> muestras) {
-        if (muestras == null || muestras.isEmpty()) return null;
-        StringBuilder sb = new StringBuilder(CSV_HEADER).append('\n');
-        for (Muestra m : muestras) sb.append(csv(m)).append('\n');
-        String name = "wrboost_" + new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date()) + ".csv";
-        return publicar(c, sb.toString(), name);
-    }
-
     static String publicar(Context c, String csvTexto, String name) {
         byte[] data = csvTexto.getBytes(StandardCharsets.UTF_8);
+        Uri uri = null;
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 ContentValues cv = new ContentValues();
                 cv.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
                 cv.put(MediaStore.MediaColumns.MIME_TYPE, "text/csv");
                 cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/WRBoost");
-                Uri uri = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                uri = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
                 if (uri == null) return null;
-                OutputStream os = c.getContentResolver().openOutputStream(uri);
-                if (os == null) return null;
-                os.write(data);
-                os.close();
+                try (OutputStream os = c.getContentResolver().openOutputStream(uri)) {
+                    if (os == null) {
+                        c.getContentResolver().delete(uri, null, null);
+                        return null;
+                    }
+                    os.write(data);
+                }
                 return "Downloads/WRBoost/" + name;
             } else {
                 File dir = c.getExternalFilesDir("monitor");
                 if (dir == null) return null;
                 if (!dir.exists()) dir.mkdirs();
                 File f = new File(dir, name);
-                FileOutputStream fos = new FileOutputStream(f);
-                fos.write(data);
-                fos.close();
+                try (FileOutputStream fos = new FileOutputStream(f)) {
+                    fos.write(data);
+                }
                 return f.getAbsolutePath();
             }
         } catch (Throwable t) {
+            if (uri != null) {
+                try {
+                    c.getContentResolver().delete(uri, null, null);
+                } catch (Throwable ignored) {}
+            }
             return null;
         }
     }

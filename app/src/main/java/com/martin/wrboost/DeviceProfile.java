@@ -66,13 +66,26 @@ final class DeviceProfile {
         // Las capacidades que dependen de shell solo se detectan con Shizuku activo.
         p.shizuku = Sh.ready();
         if (p.shizuku) {
-            String help = Sh.shell("cmd game help 2>&1");
-            p.cmdGame = help != null && help.contains("list-modes") && help.contains("set [intervention");
-            p.cmdGameInterventions = help != null && help.contains("--fps") && help.contains("downscale");
+            String script = "echo @@GAME; cmd game help 2>&1; "
+                    + "echo @@DISP; cmd display help 2>&1; "
+                    + "echo @@NOTIF; cmd notification help 2>&1; "
+                    + "echo @@ATRACE; atrace --list_categories 2>/dev/null; "
+                    + "echo @@THERM; dumpsys thermalservice 2>/dev/null | grep -m1 'Thermal Status'; "
+                    + "echo @@END";
+            Sh.Result r = Sh.exec(script);
+            String raw = (r.code == -1 || r.code == -2) ? "" : r.out;
+            String game = section(raw, "@@GAME", "@@DISP");
+            String disp = section(raw, "@@DISP", "@@NOTIF");
+            String notif = section(raw, "@@NOTIF", "@@ATRACE");
+            String atrace = section(raw, "@@ATRACE", "@@THERM");
+            String therm = section(raw, "@@THERM", "@@END");
+
+            p.cmdGame = game.contains("list-modes") && game.contains("set [intervention");
+            p.cmdGameInterventions = game.contains("--fps") && game.contains("downscale");
             // Opciones de --downscale que acepta el sistema (p. ej. 0.3 .. 0.9 en pasos de 0.05).
             TreeSet<Float> downs = new TreeSet<>();
-            if (p.cmdGameInterventions && help != null) {
-                Matcher md = Pattern.compile("--downscale\\s*\\[([^\\]]*)\\]", Pattern.DOTALL).matcher(help);
+            if (p.cmdGameInterventions) {
+                Matcher md = Pattern.compile("--downscale\\s*\\[([^\\]]*)\\]", Pattern.DOTALL).matcher(game);
                 if (md.find()) {
                     for (String tok : md.group(1).split("\\|")) {
                         String t = tok.trim();
@@ -91,20 +104,24 @@ final class DeviceProfile {
             p.downscaleOpciones = new float[downs.size()];
             int di = 0;
             for (float v : downs) p.downscaleOpciones[di++] = v;
-            String dh = Sh.shell("cmd display help 2>&1");
-            p.matchContent = dh != null && dh.contains("set-match-content-frame-rate-pref");
-            String nh = Sh.shell("cmd notification help 2>&1");
-            p.dnd = nh != null && nh.contains("set_dnd");
-            String at = Sh.shell("atrace --list_categories 2>/dev/null");
-            p.atraceGfx = at != null && at.contains("gfx");
-            String th = Sh.shell("dumpsys thermalservice 2>/dev/null | grep -m1 'Thermal Status'");
-            p.thermal = th != null && !th.trim().isEmpty();
+            p.matchContent = disp.contains("set-match-content-frame-rate-pref");
+            p.dnd = notif.contains("set_dnd");
+            p.atraceGfx = atrace.contains("gfx");
+            p.thermal = !therm.trim().isEmpty();
         }
         return p;
     }
 
+    private static String section(String raw, String start, String end) {
+        int a = raw.indexOf(start);
+        if (a < 0) return "";
+        a += start.length();
+        int b = raw.indexOf(end, a);
+        return b < 0 ? raw.substring(a) : raw.substring(a, b);
+    }
+
     boolean soportaHz(int hz) {
-        return panelHz.isEmpty() || panelHz.contains(hz);
+        return !panelHz.isEmpty() && panelHz.contains(hz);
     }
 
     private static boolean hasPkg(PackageManager pm, String pkg) {

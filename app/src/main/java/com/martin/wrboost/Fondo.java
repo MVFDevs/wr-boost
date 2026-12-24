@@ -108,13 +108,13 @@ final class Fondo {
         return out;
     }
 
-    static void cerrar(List<String> pkgs) {
-        if (pkgs == null || pkgs.isEmpty()) return;
-        StringBuilder sb = new StringBuilder();
+    static boolean cerrar(List<String> pkgs) {
+        if (pkgs == null || pkgs.isEmpty()) return false;
+        StringBuilder sb = new StringBuilder("fail=0; ");
         for (String pkg : pkgs) {
             if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+")) continue;
-            sb.append("am force-stop ").append(pkg).append("; ");
+            sb.append("am force-stop ").append(pkg).append(" || fail=1; ");
         }
-        if (sb.length() > 0) Sh.shell(sb.toString());
+        return Sh.exec(sb.append("exit $fail").toString()).ok();
     }
 }

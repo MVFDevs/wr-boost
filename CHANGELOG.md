@@ -3,6 +3,27 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.2.2] - 2026-12-24
+
+### Fixed
+- `Sh.exec()` ahora usa timeout, drena stderr y devuelve el código de salida; `Cat.aplicar`, `Cat.restaurar`, `Debloat` y `Fondo.cerrar` verifican los comandos antes de informar éxito. Solo se borran respaldos y preferencias tras una restauración verificada, y una lectura fallida ya no se guarda como `"null"`.
+- La restauración del debloat usa `Debloat.habilitar()` (verificada) y conserva las claves de paquetes que no se pudieron rehabilitar.
+- `showCapsDialog` ya no muestra diálogos con la Activity destruida.
+- El trabajo en segundo plano reinicia sus banderas en todos los casos; el estado, el muestreo en vivo y las acciones del usuario usan ejecutores separados, y el estado solo se evalúa en la pestaña Estado.
+- `MonitorService` usa un id de sesión por grabación y un hilo de control: detener e iniciar rápido ya no deja dos hilos grabando. No muestrea con la pantalla apagada, omite `atrace`/PSS con el juego cerrado, reduce los `dumpsys` duplicados y maneja el timeout del servicio `dataSync`.
+- `Analisis` ahora ofrece el botón para aplicar la recomendación de subir escalado.
+- Las copias `bk:*` se limpian tras una restauración verificada.
+- El actualizador busca el asset exacto `WRBoost-v<versión>.apk`, exige HTTPS en cada redirección, limita el tamaño de descarga, valida el paquete del APK y abandona la sesión de `PackageInstaller` si falla.
+- `Cat.capacidades` ya no promete modo custom cuando no pudo verificarlo; el panel sin datos no habilita presets de 90/120 Hz.
+- `BootReceiver` usa `goAsync()` y se quitó `LOCKED_BOOT_COMPLETED` sin `directBootAware`.
+- Se cerraron streams de CSV y se limpian filas de MediaStore si falla la escritura.
+- Se eliminaron métodos sin uso (`Cat.uiHzActual`, `Monitor.guardarCsv`).
+- `DISENO.md` quedó marcado como documento histórico.
+
+### Changed
+- Lecturas de respaldo y detección de capacidades agrupadas en menos llamadas de shell.
+- Se agregaron pruebas unitarias JUnit (`app/src/test`) para versiones, debloat crítico, plan de restauración y análisis/CSV.
+
 ## [0.2.1] - 2026-12-24
 
 ### Changed

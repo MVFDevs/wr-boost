@@ -1,5 +1,7 @@
 # Diseño — App general de optimización de juegos por Shizuku (Android, sin root)
 
+> **Documento histórico (diseño v0.1):** la app actual (v0.2.x) incluye wizard inicial, debloat manual reversible, actualizaciones desde GitHub, cinco pestañas y firma de release estable. Ver `README.md` y `CHANGELOG.md`.
+
 **Versión:** 0.1 (diseño, sin código todavía)  
 **Fecha:** 2026-12-18  
 **Referencia probada:** OnePlus Pad OPD2203 (Dimensity 9000, 8 GB RAM, OxygenOS 16 / Android 16) con Wild Rift.  
@@ -20,7 +22,7 @@ Una APK ("ADB de bolsillo") que:
 ### No objetivos (v1)
 - No root, no bootloader, no particiones.
 - No tocar governors del kernel ni límites térmicos (imposible sin root).
-- No debloat automático.
+- No debloat automático (después se implementó debloat manual y reversible en v0.2.0; ver `README.md`).
 - No Play Store (las apps que usan Shizuku/ADB se distribuyen por APK sideload).
 - No telemetría ni red: la app funciona 100 % offline.
 

@@ -31,54 +31,59 @@ final class Analisis {
     private Analisis() {}
 
     static List<Monitor.Muestra> leerCsv(Context c) {
-        List<Monitor.Muestra> out = new ArrayList<>();
         File f = new File(c.getFilesDir(), "last_monitor.csv");
-        if (!f.exists()) return out;
-        try {
-            FileInputStream fis = new FileInputStream(f);
+        if (!f.exists()) return new ArrayList<>();
+        try (FileInputStream fis = new FileInputStream(f)) {
             byte[] buf = new byte[(int) f.length()];
             int off = 0, r;
             while (off < buf.length && (r = fis.read(buf, off, buf.length - off)) > 0) off += r;
-            fis.close();
-            String s = new String(buf, 0, off, StandardCharsets.UTF_8);
-            String[] lines = s.split("\n");
-            for (int i = 1; i < lines.length; i++) {
-                String ln = lines[i].trim();
-                if (ln.isEmpty()) continue;
-                String[] col = ln.split(",");
-                if (col.length < 21) continue;
-                Monitor.Muestra m = new Monitor.Muestra();
-                m.time = col[0];
-                m.fpsAvg = d(col[1]);
-                m.fpsMin = d(col[2]);
-                m.fpsMax = d(col[3]);
-                m.fpsQueue = d(col[4]);
-                m.frameMed = d(col[5]);
-                m.frameP95 = d(col[6]);
-                m.jank = d(col[7]);
-                m.gpuLoadAvg = (int) d(col[8]);
-                m.gpuLoadMax = (int) d(col[9]);
-                m.gpuFreqAvg = (int) d(col[10]);
-                m.gpuFreqMax = (int) d(col[11]);
-                m.thermal = (int) d(col[12]);
-                m.tempCpu = (int) d(col[13]);
-                m.tempGpu = (int) d(col[14]);
-                m.tempSkin = (int) d(col[15]);
-                m.battTemp10 = (int) Math.round(d(col[16]) * 10);
-                m.pss = (int) d(col[17]);
-                m.ramFree = (int) d(col[18]);
-                m.activeHz = (int) d(col[19]);
-                m.running = (int) d(col[20]);
-                if (col.length >= 26) {
-                    m.swapUsedMb = (int) d(col[21]);
-                    m.zramPhysMb = (int) d(col[22]);
-                    m.gameSwapMb = (int) d(col[23]);
-                    m.memAvailMb = (int) d(col[24]);
-                    m.kswapdPct = d(col[25]);
-                }
-                out.add(m);
+            return parseCsv(new String(buf, 0, off, StandardCharsets.UTF_8));
+        } catch (Throwable ignored) {
+            return new ArrayList<>();
+        }
+    }
+
+    // Parser puro del CSV (compatible con archivos viejos de 21 columnas y nuevos de 26).
+    static List<Monitor.Muestra> parseCsv(String s) {
+        List<Monitor.Muestra> out = new ArrayList<>();
+        if (s == null) return out;
+        String[] lines = s.split("\n");
+        for (int i = 1; i < lines.length; i++) {
+            String ln = lines[i].trim();
+            if (ln.isEmpty()) continue;
+            String[] col = ln.split(",");
+            if (col.length < 21) continue;
+            Monitor.Muestra m = new Monitor.Muestra();
+            m.time = col[0];
+            m.fpsAvg = d(col[1]);
+            m.fpsMin = d(col[2]);
+            m.fpsMax = d(col[3]);
+            m.fpsQueue = d(col[4]);
+            m.frameMed = d(col[5]);
+            m.frameP95 = d(col[6]);
+            m.jank = d(col[7]);
+            m.gpuLoadAvg = (int) d(col[8]);
+            m.gpuLoadMax = (int) d(col[9]);
+            m.gpuFreqAvg = (int) d(col[10]);
+            m.gpuFreqMax = (int) d(col[11]);
+            m.thermal = (int) d(col[12]);
+            m.tempCpu = (int) d(col[13]);
+            m.tempGpu = (int) d(col[14]);
+            m.tempSkin = (int) d(col[15]);
+            m.battTemp10 = (int) Math.round(d(col[16]) * 10);
+            m.pss = (int) d(col[17]);
+            m.ramFree = (int) d(col[18]);
+            m.activeHz = (int) d(col[19]);
+            m.running = (int) d(col[20]);
+            if (col.length >= 26) {
+                m.swapUsedMb = (int) d(col[21]);
+                m.zramPhysMb = (int) d(col[22]);
+                m.gameSwapMb = (int) d(col[23]);
+                m.memAvailMb = (int) d(col[24]);
+                m.kswapdPct = d(col[25]);
             }
-        } catch (Throwable ignored) {}
+            out.add(m);
+        }
         return out;
     }
 
@@ -92,6 +97,11 @@ final class Analisis {
 
     private static String f1(double v) {
         return String.format(Locale.US, "%.1f", v);
+    }
+
+    private static String txt(Context c, int res, Object... args) {
+        if (c == null) return "";
+        return args.length == 0 ? c.getString(res) : c.getString(res, args);
     }
 
     private static int bajarPreset(DeviceProfile dp, int preset) {
@@ -187,59 +197,62 @@ final class Analisis {
         boolean gpuHolgada = nGpu > 0 && r.gpuAvg <= 55 && !calorAlto;
 
         if (r.enJuego < 3) {
-            r.recomendaciones.add(c.getString(R.string.rec_few, String.valueOf(r.enJuego)));
+            r.recomendaciones.add(txt(c, R.string.rec_few, String.valueOf(r.enJuego)));
         } else if (nFps == 0) {
-            r.recomendaciones.add(c.getString(R.string.rec_no_fps));
+            r.recomendaciones.add(txt(c, R.string.rec_no_fps));
         } else if (inestable || calorAlto || gpuAlta) {
             if (preset > 60) {
                 int lower = bajarPreset(dp, preset);
-                String nombre = c.getString(Cat.presetNombreRes(lower));
-                r.recomendaciones.add(c.getString(R.string.rec_lower_preset,
+                String nombre = txt(c, Cat.presetNombreRes(lower));
+                r.recomendaciones.add(txt(c, R.string.rec_lower_preset,
                         f1(r.fpsAvg), f1(r.fpsMin), f1(r.jankAvg), f1(r.gpuAvg), nombre));
                 r.accionTipo = "preset";
                 r.accionPreset = lower;
-                r.accionTexto = c.getString(R.string.an_action_preset, nombre);
+                r.accionTexto = txt(c, R.string.an_action_preset, nombre);
             } else {
                 float lower = bajarEscala(dp, escala);
                 if (lower > 0f && lower < escala) {
-                    r.recomendaciones.add(c.getString(R.string.rec_lower_scale,
+                    r.recomendaciones.add(txt(c, R.string.rec_lower_scale,
                             f1(r.gpuAvg), f1(r.skinMax), Cat.fmtEscala(escala), Cat.fmtEscala(lower)));
                     r.accionTipo = "scale";
                     r.accionEscala = lower;
-                    r.accionTexto = c.getString(R.string.an_action_scale, Cat.fmtEscala(lower));
+                    r.accionTexto = txt(c, R.string.an_action_scale, Cat.fmtEscala(lower));
                 } else {
-                    r.recomendaciones.add(c.getString(R.string.rec_maxed));
+                    r.recomendaciones.add(txt(c, R.string.rec_maxed));
                 }
             }
         } else if (gpuHolgada) {
             int higher = subirPreset(dp, preset);
             if (higher > preset) {
-                String nombre = c.getString(Cat.presetNombreRes(higher));
-                r.recomendaciones.add(c.getString(R.string.rec_raise_preset, f1(r.gpuAvg), nombre));
+                String nombre = txt(c, Cat.presetNombreRes(higher));
+                r.recomendaciones.add(txt(c, R.string.rec_raise_preset, f1(r.gpuAvg), nombre));
                 r.accionTipo = "preset";
                 r.accionPreset = higher;
-                r.accionTexto = c.getString(R.string.an_action_preset, nombre);
+                r.accionTexto = txt(c, R.string.an_action_preset, nombre);
             } else {
                 float up = subirEscala(dp, escala);
                 if (up > 0f) {
-                    r.recomendaciones.add(c.getString(R.string.rec_raise_scale,
+                    r.recomendaciones.add(txt(c, R.string.rec_raise_scale,
                             f1(r.gpuAvg), Cat.fmtEscala(escala), Cat.fmtEscala(up)));
+                    r.accionTipo = "scale";
+                    r.accionEscala = up;
+                    r.accionTexto = txt(c, R.string.an_action_scale, Cat.fmtEscala(up));
                 } else {
-                    r.recomendaciones.add(c.getString(R.string.rec_stable,
+                    r.recomendaciones.add(txt(c, R.string.rec_stable,
                             f1(r.fpsAvg), f1(r.gpuAvg), String.valueOf(r.thermalMax)));
                 }
             }
         } else {
-            r.recomendaciones.add(c.getString(R.string.rec_stable,
+            r.recomendaciones.add(txt(c, R.string.rec_stable,
                     f1(r.fpsAvg), f1(r.gpuAvg), String.valueOf(r.thermalMax)));
         }
 
         if (r.ramMin > 0 && r.ramMin < 600) {
-            r.recomendaciones.add(c.getString(R.string.rec_ram, String.valueOf(Math.round(r.ramMin))));
+            r.recomendaciones.add(txt(c, R.string.rec_ram, String.valueOf(Math.round(r.ramMin))));
         }
         if (r.gameSwapMax >= 300 || r.kswapdMax >= 5.0 || (r.memAvailMin > 0 && r.memAvailMin < 600)) {
             r.sugerirCerrarApps = true;
-            r.recomendaciones.add(c.getString(R.string.rec_swap,
+            r.recomendaciones.add(txt(c, R.string.rec_swap,
                     String.valueOf(Math.round(r.gameSwapMax)), String.valueOf(Math.round(r.swapUsedMax)),
                     f1(r.kswapdMax), String.valueOf(Math.round(r.memAvailMin))));
         }

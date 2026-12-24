@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -54,8 +55,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import rikka.shizuku.Shizuku;
 
@@ -66,6 +65,7 @@ public class MainActivity extends Activity {
     private static final int WIZ_STEPS = 4;
     private static final String ACTION_INSTALL_RESULT = "com.martin.wrboost.action.INSTALL_RESULT";
     private static final String UPDATE_API = "https://api.github.com/repos/MVFDevs/wr-boost/releases/latest";
+    private static final long MAX_UPDATE_BYTES = 50L * 1024 * 1024;
 
     private static final int C_BG = 0xFF0E1116;
     private static final int C_CARD = 0xFF161B22;
@@ -87,6 +87,8 @@ public class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final ExecutorService statusExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService sampleExecutor = Executors.newSingleThreadExecutor();
     private final Map<String, View[]> statusRows = new LinkedHashMap<>();
     private final Map<String, View[]> monRows = new LinkedHashMap<>();
     private final Set<String> presentIds = new HashSet<>();
@@ -409,13 +411,27 @@ public class MainActivity extends Activity {
             unregisterReceiver(installReceiver);
         } catch (Throwable ignored) {}
         executor.shutdownNow();
+        statusExecutor.shutdownNow();
+        sampleExecutor.shutdownNow();
+    }
+
+    private void runOn(ExecutorService ex, Runnable r) {
+        if (destroyed) return;
+        try {
+            ex.execute(r);
+        } catch (Throwable ignored) {}
     }
 
     private void runBg(Runnable r) {
-        if (destroyed) return;
-        try {
-            executor.execute(r);
-        } catch (Throwable ignored) {}
+        runOn(executor, r);
+    }
+
+    private void runStatus(Runnable r) {
+        runOn(statusExecutor, r);
+    }
+
+    private void runSample(Runnable r) {
+        runOn(sampleExecutor, r);
     }
 
     private AlertDialog buildLoadingDialog(String msg) {
@@ -582,21 +598,31 @@ public class MainActivity extends Activity {
         if (loading) return;
         loading = true;
         runBg(() -> {
-            final DeviceProfile p = DeviceProfile.load(this);
-            final List<Juegos.Juego> js = Juegos.listar(this);
+            DeviceProfile p = null;
+            List<Juegos.Juego> js = new ArrayList<>();
+            try {
+                p = DeviceProfile.load(this);
+                js = Juegos.listar(this);
+            } catch (Throwable ignored) {}
+            final DeviceProfile fp = p;
+            final List<Juegos.Juego> fjs = js;
             runOnUiThread(() -> {
-                if (destroyed) return;
                 loading = false;
+                if (destroyed) return;
+                if (fp == null) {
+                    lastReady = false;
+                    return;
+                }
                 lastReady = Sh.ready();
-                dp = p;
-                games = js;
+                dp = fp;
+                games = fjs;
                 if (activeGame.isEmpty() || findGame(activeGame) == null) {
-                    activeGame = js.isEmpty() ? "" : js.get(0).pkg;
+                    activeGame = fjs.isEmpty() ? "" : fjs.get(0).pkg;
                     prefs.edit().putString("activeGame", activeGame).apply();
                 }
                 activePreset = prefs.getInt("preset:" + activeGame, 60);
-                if (!Cat.presetSoportado(p, activePreset)) activePreset = 60;
-                escalaActiva = escalaEfectiva(p, activeGame, activePreset);
+                if (!Cat.presetSoportado(fp, activePreset)) activePreset = 60;
+                escalaActiva = escalaEfectiva(fp, activeGame, activePreset);
                 rebuildDevice();
                 rebuildGames();
                 resetStatusRows();
@@ -614,22 +640,29 @@ public class MainActivity extends Activity {
         final String fg = activeGame;
         final DeviceProfile base = dp;
         runBg(() -> {
-            final DeviceProfile p = fresh ? DeviceProfile.load(this) : base;
-            final List<String> si = new ArrayList<>();
-            final List<String> no = new ArrayList<>();
-            Cat.capacidades(this, p, fg, si, no);
+            DeviceProfile p = null;
+            List<String> si = new ArrayList<>();
+            List<String> no = new ArrayList<>();
+            try {
+                p = fresh ? DeviceProfile.load(this) : base;
+                Cat.capacidades(this, p, fg, si, no);
+            } catch (Throwable ignored) {}
+            final DeviceProfile fp = p;
+            final List<String> fsi = si;
+            final List<String> fno = no;
             runOnUiThread(() -> {
-                if (fresh) {
-                    dp = p;
+                if (destroyed) return;
+                if (fresh && fp != null) {
+                    dp = fp;
                     rebuildDevice();
                     tick();
                 }
                 StringBuilder sb = new StringBuilder();
                 sb.append(getString(R.string.cap_yes_header)).append('\n');
-                for (String s : si) sb.append("\u2713 ").append(s).append('\n');
-                if (!no.isEmpty()) {
+                for (String s : fsi) sb.append("\u2713 ").append(s).append('\n');
+                if (!fno.isEmpty()) {
                     sb.append('\n').append(getString(R.string.cap_no_header)).append('\n');
-                    for (String s : no) sb.append("\u2717 ").append(s).append('\n');
+                    for (String s : fno) sb.append("\u2717 ").append(s).append('\n');
                 }
                 new AlertDialog.Builder(this)
                         .setTitle(R.string.cap_title)
@@ -677,17 +710,21 @@ public class MainActivity extends Activity {
         setPerm(permView, bind, ready);
         setPerm(wizPerm, bind, ready);
 
-        if (dp != null && !evalBusy) {
+        if (dp != null && !evalBusy && !isWizardActive() && tab == 0 && mainContent.getVisibility() == View.VISIBLE) {
             evalBusy = true;
             final DeviceProfile fdp = dp;
             final String fg = activeGame;
             final int fp = activePreset;
             final float fs = escalaActiva;
-            runBg(() -> {
-                final List<Cat.Check> checks = Cat.evaluar(this, fdp, fg, fp, fs);
+            runStatus(() -> {
+                List<Cat.Check> checks = null;
+                try {
+                    checks = Cat.evaluar(this, fdp, fg, fp, fs);
+                } catch (Throwable ignored) {}
+                final List<Cat.Check> fc = checks;
                 runOnUiThread(() -> {
                     evalBusy = false;
-                    showChecks(checks);
+                    if (!destroyed && fc != null) showChecks(fc);
                 });
             });
         }
@@ -812,8 +849,10 @@ public class MainActivity extends Activity {
                             final int fmb = mb;
                             beginActionLoading(getString(R.string.loading_close_apps));
                             runBg(() -> {
-                                Fondo.cerrar(pkgs);
-                                final String msg = getString(R.string.toast_bg_done, pkgs.size(), fmb);
+                                final boolean ok = Fondo.cerrar(pkgs);
+                                final String msg = ok
+                                        ? getString(R.string.toast_bg_done, pkgs.size(), fmb)
+                                        : getString(R.string.toast_action_fail);
                                 runOnUiThread(() -> {
                                     if (destroyed) return;
                                     endActionLoading();
@@ -836,10 +875,11 @@ public class MainActivity extends Activity {
         final boolean turnOff = dndOn;
         beginActionLoading(getString(R.string.loading_dnd));
         runBg(() -> {
-            Sh.shell(turnOff ? "cmd notification set_dnd off" : "cmd notification set_dnd priority");
+            final boolean ok = Sh.exec(turnOff ? "cmd notification set_dnd off" : "cmd notification set_dnd priority").ok();
             runOnUiThread(() -> {
                 if (destroyed) return;
                 endActionLoading();
+                if (!ok) Toast.makeText(this, R.string.toast_action_fail, Toast.LENGTH_SHORT).show();
                 tick();
             });
         });
@@ -900,15 +940,20 @@ public class MainActivity extends Activity {
         final DeviceProfile fdp = dp;
         runBg(() -> {
             final android.content.Context app = getApplicationContext();
-            final List<Monitor.Muestra> ms = Analisis.leerCsv(app);
-            final int rp = prefs.getInt("rec_preset", activePreset);
-            final float rs = prefs.getFloat("rec_scale", escalaActiva);
-            final String name = prefs.getString("last_monitor_name", "");
-            final Analisis.Resultado res = Analisis.analizar(app, ms, fdp, rp, rs);
+            Analisis.Resultado res = null;
+            String name = "";
+            try {
+                final List<Monitor.Muestra> ms = Analisis.leerCsv(app);
+                final int rp = prefs.getInt("rec_preset", activePreset);
+                final float rs = prefs.getFloat("rec_scale", escalaActiva);
+                name = prefs.getString("last_monitor_name", "");
+                res = Analisis.analizar(app, ms, fdp, rp, rs);
+            } catch (Throwable ignored) {}
+            final Analisis.Resultado fres = res;
+            final String fname = name;
             runOnUiThread(() -> {
                 analisisBusy = false;
-                if (destroyed) return;
-                mostrarAnalisis(res, name);
+                if (!destroyed && fres != null) mostrarAnalisis(fres, fname);
             });
         });
     }
@@ -1027,23 +1072,26 @@ public class MainActivity extends Activity {
     }
 
     private void maybeSample(boolean ready) {
-        boolean want = ready && dp != null && !MonitorService.recording && tab == 3;
+        boolean want = ready && dp != null && !activeGame.isEmpty() && !MonitorService.recording && tab == 3;
         if (!want || sampleBusy) return;
         long now = SystemClock.elapsedRealtime();
         if (lastSampleAt != 0 && now - lastSampleAt < MON_PERIOD_MS) return;
         sampleBusy = true;
         lastSampleAt = now;
         final String fg = activeGame;
-        runBg(() -> {
-            final Monitor.Muestra m = Monitor.muestrear(fg);
+        runSample(() -> {
+            Monitor.Muestra m = null;
+            try {
+                m = Monitor.muestrear(fg);
+            } catch (Throwable ignored) {}
+            final Monitor.Muestra fm = m;
             runOnUiThread(() -> {
                 sampleBusy = false;
-                if (m != null) {
-                    lastMuestra = m;
-                    lastRendered = m;
-                    renderMuestra(m);
-                    updateMonState();
-                }
+                if (destroyed || fm == null) return;
+                lastMuestra = fm;
+                lastRendered = fm;
+                renderMuestra(fm);
+                updateMonState();
             });
         });
     }
@@ -1768,7 +1816,7 @@ public class MainActivity extends Activity {
         beginActionLoading(getString(R.string.loading_debloat));
         runBg(() -> {
             final int n = Debloat.deshabilitar(this, pkgs);
-            final String msg = getString(R.string.debloat_done, n);
+            final String msg = n > 0 ? getString(R.string.debloat_done, n) : getString(R.string.toast_action_fail);
             runOnUiThread(() -> {
                 if (destroyed) return;
                 endActionLoading();
@@ -1882,28 +1930,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static int[] parseVersion(String v) {
-        int[] out = new int[3];
-        if (v == null) return out;
-        Matcher m = Pattern.compile("(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?").matcher(v);
-        if (!m.find()) return out;
-        for (int i = 0; i < 3; i++) {
-            String g = m.group(i + 1);
-            try {
-                out[i] = g == null ? 0 : Integer.parseInt(g);
-            } catch (Throwable ignored) {}
-        }
-        return out;
-    }
-
-    private static boolean esVersionMasNueva(String remota, String actual) {
-        int[] a = parseVersion(remota), b = parseVersion(actual);
-        for (int i = 0; i < 3; i++) {
-            if (a[i] != b[i]) return a[i] > b[i];
-        }
-        return false;
-    }
-
     private UpdateInfo fetchLatestRelease() {
         HttpURLConnection conn = null;
         try {
@@ -1921,13 +1947,14 @@ public class MainActivity extends Activity {
             JSONObject o = new JSONObject(sb.toString());
             String tag = o.optString("tag_name", "");
             String notes = o.optString("body", "");
+            String expected = "WRBoost-v" + (tag.startsWith("v") || tag.startsWith("V") ? tag.substring(1) : tag) + ".apk";
             String apkUrl = null;
             JSONArray assets = o.optJSONArray("assets");
             if (assets != null) {
                 for (int i = 0; i < assets.length(); i++) {
                     JSONObject a = assets.getJSONObject(i);
                     String name = a.optString("name", "");
-                    if (name.toLowerCase(Locale.US).endsWith(".apk")) {
+                    if (expected.equalsIgnoreCase(name)) {
                         apkUrl = a.optString("browser_download_url", "");
                         break;
                     }
@@ -1958,7 +1985,7 @@ public class MainActivity extends Activity {
                     if (manual) Toast.makeText(this, R.string.update_error, Toast.LENGTH_LONG).show();
                     return;
                 }
-                if (!esVersionMasNueva(info.tag, actual)) {
+                if (!Version.isNewer(info.tag, actual)) {
                     if (manual) Toast.makeText(this, getString(R.string.update_none, actual), Toast.LENGTH_SHORT).show();
                     return;
                 }
@@ -2021,6 +2048,7 @@ public class MainActivity extends Activity {
         try {
             URL url = new URL(urlStr);
             for (int redirects = 0; redirects < 5; redirects++) {
+                if (!"https".equalsIgnoreCase(url.getProtocol())) return false;
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setInstanceFollowRedirects(false);
                 conn.setConnectTimeout(15000);
@@ -2035,10 +2063,20 @@ public class MainActivity extends Activity {
                     continue;
                 }
                 if (code != 200) return false;
+                long declared = conn.getContentLengthLong();
+                if (declared > MAX_UPDATE_BYTES) return false;
+                long total = 0;
                 try (InputStream in = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(out)) {
                     byte[] buf = new byte[8192];
                     int r;
-                    while ((r = in.read(buf)) > 0) fos.write(buf, 0, r);
+                    while ((r = in.read(buf)) > 0) {
+                        total += r;
+                        if (total > MAX_UPDATE_BYTES) {
+                            out.delete();
+                            return false;
+                        }
+                        fos.write(buf, 0, r);
+                    }
                 }
                 return out.length() > 0;
             }
@@ -2051,11 +2089,16 @@ public class MainActivity extends Activity {
     }
 
     private void installApk(File apk) throws Exception {
+        PackageInfo ai = getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+        if (ai == null || !getPackageName().equals(ai.packageName)) {
+            throw new IllegalStateException("APK invalido");
+        }
         PackageInstaller installer = getPackageManager().getPackageInstaller();
         PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
         params.setSize(apk.length());
         int sessionId = installer.createSession(params);
         PackageInstaller.Session session = installer.openSession(sessionId);
+        boolean committed = false;
         try {
             try (InputStream in = new FileInputStream(apk);
                  OutputStream out = session.openWrite("wrboost.apk", 0, apk.length())) {
@@ -2064,13 +2107,21 @@ public class MainActivity extends Activity {
                 while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
                 session.fsync(out);
             }
+            Intent intent = new Intent(ACTION_INSTALL_RESULT).setPackage(getPackageName());
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+            PendingIntent pi = PendingIntent.getBroadcast(this, sessionId, intent, flags);
+            session.commit(pi.getIntentSender());
+            committed = true;
         } finally {
-            session.close();
+            try {
+                session.close();
+            } catch (Throwable ignored) {}
+            if (!committed) {
+                try {
+                    installer.abandonSession(sessionId);
+                } catch (Throwable ignored) {}
+            }
         }
-        Intent intent = new Intent(ACTION_INSTALL_RESULT).setPackage(getPackageName());
-        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
-        if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
-        PendingIntent pi = PendingIntent.getBroadcast(this, sessionId, intent, flags);
-        session.commit(pi.getIntentSender());
     }
 }

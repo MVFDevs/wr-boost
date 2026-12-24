@@ -46,6 +46,16 @@ final class Cat {
         }
     }
 
+    static final class RestaurarPlan {
+        final String cmd;
+        final List<String> pkgPkgs;
+
+        RestaurarPlan(String cmd, List<String> pkgPkgs) {
+            this.cmd = cmd;
+            this.pkgPkgs = pkgPkgs;
+        }
+    }
+
     private Cat() {}
 
     static float escala(int preset) {
@@ -86,10 +96,6 @@ final class Cat {
         if (preset >= 120) return R.string.preset_120;
         if (preset >= 90) return R.string.preset_90;
         return R.string.preset_60;
-    }
-
-    static int uiHzActual(DeviceProfile dp, int preset) {
-        return uiHz(dp, preset);
     }
 
     // ---------- lectura ----------
@@ -265,38 +271,46 @@ final class Cat {
 
     // ---------- aplicar ----------
 
-    static String cmdAplicarSistema(DeviceProfile dp, int preset) {
+    private static void addChecked(StringBuilder sb, String cmd) {
+        sb.append(cmd).append(" || fail=1; ");
+    }
+
+    private static String checkedWrap(String body) {
+        return "fail=0; " + body + "exit $fail";
+    }
+
+    private static String sistemaOps(DeviceProfile dp, int preset) {
         int ui = uiHz(dp, preset);
         StringBuilder sb = new StringBuilder();
-        sb.append("settings put global wifi_scan_always_enabled 0; ");
-        sb.append("settings put global ble_scan_always_enabled 0; ");
-        sb.append("settings put global wifi_scan_throttle_enabled 1; ");
-        sb.append("settings put global mobile_data_always_active 0; ");
-        sb.append("settings put global window_animation_scale 0.5; ");
-        sb.append("settings put global transition_animation_scale 0.5; ");
-        sb.append("settings put global animator_duration_scale 0.5; ");
-        if (dp.matchContent) sb.append("cmd display set-match-content-frame-rate-pref 1; ");
-        sb.append("settings put system min_refresh_rate ").append(ui).append(".0; ");
-        sb.append("settings put system peak_refresh_rate ").append(ui).append(".0; ");
+        addChecked(sb, "settings put global wifi_scan_always_enabled 0");
+        addChecked(sb, "settings put global ble_scan_always_enabled 0");
+        addChecked(sb, "settings put global wifi_scan_throttle_enabled 1");
+        addChecked(sb, "settings put global mobile_data_always_active 0");
+        addChecked(sb, "settings put global window_animation_scale 0.5");
+        addChecked(sb, "settings put global transition_animation_scale 0.5");
+        addChecked(sb, "settings put global animator_duration_scale 0.5");
+        if (dp.matchContent) addChecked(sb, "cmd display set-match-content-frame-rate-pref 1");
+        addChecked(sb, "settings put system min_refresh_rate " + ui + ".0");
+        addChecked(sb, "settings put system peak_refresh_rate " + ui + ".0");
         if (dp.matchContent && dp.screenW > 0 && dp.screenH > 0) {
-            sb.append("cmd display set-user-preferred-display-mode ")
-                    .append(dp.screenW).append(' ').append(dp.screenH).append(' ').append(ui).append(" 0; ");
+            addChecked(sb, "cmd display set-user-preferred-display-mode "
+                    + dp.screenW + " " + dp.screenH + " " + ui + " 0");
         }
         if ("OPLUS".equals(dp.oem)) {
-            sb.append("settings put global assistant_space_enable 0; ");
-            sb.append("settings put global oplus.game.assistant.esports_network_enhancement_switch 1; ");
-            sb.append("settings put system high_performance_mode_on 1; ");
+            addChecked(sb, "settings put global assistant_space_enable 0");
+            addChecked(sb, "settings put global oplus.game.assistant.esports_network_enhancement_switch 1");
+            addChecked(sb, "settings put system high_performance_mode_on 1");
         }
         return sb.toString();
     }
 
-    static String cmdAplicarJuego(String pkg, int preset, DeviceProfile dp, float escalaObj) {
+    private static String juegoOps(String pkg, int preset, DeviceProfile dp, float escalaObj) {
         StringBuilder sb = new StringBuilder();
         if (dp.cmdGameInterventions) {
-            sb.append("cmd game set --fps ").append(preset)
-                    .append(" --downscale ").append(fmtDownscale(escalaObj)).append(' ').append(pkg).append("; ");
+            addChecked(sb, "cmd game set --fps " + preset
+                    + " --downscale " + fmtDownscale(escalaObj) + " " + pkg);
         }
-        if (dp.cmdGame) sb.append("cmd game mode custom ").append(pkg).append("; ");
+        if (dp.cmdGame) addChecked(sb, "cmd game mode custom " + pkg);
         return sb.toString();
     }
 
@@ -320,8 +334,9 @@ final class Cat {
                     customOk = raw.toLowerCase(Locale.US).contains("custom");
                 }
             }
-            if (known && !customOk) no.add(c.getString(R.string.cap_game_custom_no_game));
-            else si.add(c.getString(R.string.cap_game_custom));
+            if (known && customOk) si.add(c.getString(R.string.cap_game_custom));
+            else if (known) no.add(c.getString(R.string.cap_game_custom_no_game));
+            else no.add(c.getString(R.string.cap_game_custom_unknown));
         } else {
             no.add(c.getString(R.string.cap_game_custom_no));
         }
@@ -341,114 +356,149 @@ final class Cat {
         si.add(c.getString(R.string.cap_backup));
     }
 
-    static void respaldar(SharedPreferences prefs, DeviceProfile dp, String pkg) {
-        SharedPreferences.Editor ed = prefs.edit();
+    // Lee todos los backups faltantes en una sola llamada de shell. Devuelve false si no se pudo leer.
+    static boolean respaldar(SharedPreferences prefs, DeviceProfile dp, String pkg) {
+        StringBuilder script = new StringBuilder();
+        List<String[]> pending = new ArrayList<>();
+        int idx = 0;
         for (String[] kv : SYS_KEYS) {
             String bk = "bk:" + kv[0] + ":" + kv[1];
             if (prefs.contains(bk)) continue;
-            String val = Sh.shell("settings get " + kv[0] + " " + kv[1]);
-            ed.putString(bk, val == null ? "null" : val.trim());
+            String key = "k" + idx++;
+            line(script, key, "settings get " + kv[0] + " " + kv[1]);
+            pending.add(new String[]{bk, key});
         }
-        if (!prefs.contains("bk:display:match")) {
-            String mv = Sh.shell("cmd display get-match-content-frame-rate-pref 2>/dev/null");
+        boolean wantMatch = !prefs.contains("bk:display:match");
+        String matchKey = "k" + idx++;
+        if (wantMatch) line(script, matchKey, "cmd display get-match-content-frame-rate-pref 2>/dev/null");
+
+        boolean gameBackup = dp != null && dp.cmdGame && pkg != null && !pkg.isEmpty()
+                && !prefs.contains("bk:game:mode:" + pkg);
+        if (gameBackup) {
+            line(script, "gmode", "cmd game list-modes " + pkg + " 2>/dev/null | grep -m1 'current mode'");
+            line(script, "gcfg", "cmd game list-configs " + pkg + " 2>/dev/null | grep -m1 'Scaling'");
+        }
+        if (pending.isEmpty() && !wantMatch && !gameBackup) return true;
+
+        Sh.Result r = Sh.exec(script.toString());
+        if (r.code == -1 || r.code == -2) return false;
+        Map<String, String> v = parse(r.out);
+        for (String[] p : pending) {
+            String val = v.get(p[1]);
+            if (val == null || val.isEmpty()) return false;
+        }
+        SharedPreferences.Editor ed = prefs.edit();
+        for (String[] p : pending) ed.putString(p[0], v.get(p[1]).trim());
+        if (wantMatch) {
+            String mv = v.get(matchKey);
             if (mv != null) {
                 Matcher mm = Pattern.compile("(\\d+)\\s*$").matcher(mv.trim());
                 if (mm.find()) ed.putString("bk:display:match", mm.group(1));
             }
         }
-        ed.apply();
-        if (dp.cmdGame && dp.oem != null && pkg != null && !pkg.isEmpty()) {
-            String raw = Sh.shell(cmdLectura(pkg));
-            Map<String, String> v = parse(raw);
-            SharedPreferences.Editor ed2 = prefs.edit();
-            String modes = v.get("modes");
-            if (modes != null && !prefs.contains("bk:game:mode:" + pkg)) {
+        if (gameBackup) {
+            String modes = v.get("gmode");
+            if (modes != null) {
                 Matcher mm = Pattern.compile("current mode:\\s*([A-Za-z]+)").matcher(modes);
-                if (mm.find()) ed2.putString("bk:game:mode:" + pkg, mm.group(1));
+                if (mm.find()) ed.putString("bk:game:mode:" + pkg, mm.group(1));
             }
-            String cfg = v.get("cfg");
-            if (cfg != null && !prefs.contains("bk:game:fps:" + pkg)) {
+            String cfg = v.get("gcfg");
+            if (cfg != null) {
                 Matcher mf = Pattern.compile("Fps:(\\d+)").matcher(cfg);
                 Matcher ms = Pattern.compile("Scaling:([\\d.]+)").matcher(cfg);
                 if (mf.find() && ms.find()) {
-                    ed2.putString("bk:game:fps:" + pkg, mf.group(1));
-                    ed2.putString("bk:game:scale:" + pkg, ms.group(1));
+                    ed.putString("bk:game:fps:" + pkg, mf.group(1));
+                    ed.putString("bk:game:scale:" + pkg, ms.group(1));
                 }
             }
-            ed2.apply();
         }
+        ed.apply();
+        return true;
     }
 
     static boolean aplicar(Context c, DeviceProfile dp, String pkg, int preset, float escalaObj) {
         if (!Sh.ready() || dp == null) return false;
         SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        respaldar(prefs, dp, pkg);
-        StringBuilder cmd = new StringBuilder(cmdAplicarSistema(dp, preset));
-        if ((dp.cmdGame || dp.cmdGameInterventions) && pkg != null && !pkg.isEmpty()) cmd.append(cmdAplicarJuego(pkg, preset, dp, escalaObj));
-        String out = Sh.shell(cmd.toString());
-        if (out == null) return false;
+        if (!respaldar(prefs, dp, pkg)) return false;
+        StringBuilder body = new StringBuilder(sistemaOps(dp, preset));
+        if ((dp.cmdGame || dp.cmdGameInterventions) && pkg != null && !pkg.isEmpty()) {
+            body.append(juegoOps(pkg, preset, dp, escalaObj));
+        }
+        Sh.Result r = Sh.exec(checkedWrap(body.toString()));
+        if (!r.ok()) return false;
         prefs.edit().putBoolean("applied", true).putInt("lastPreset", preset)
                 .putFloat("lastScale", escalaObj)
                 .putString("lastGame", pkg == null ? "" : pkg).apply();
         return true;
     }
 
-    static boolean restaurar(Context c) {
-        if (!Sh.ready()) return false;
-        SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        StringBuilder cmd = new StringBuilder();
+    // Arma el script de restauracion a partir de las preferencias (funcion pura para pruebas).
+    static RestaurarPlan planRestaurar(Map<String, ?> all) {
+        StringBuilder body = new StringBuilder();
         Set<String> gamePkgs = new LinkedHashSet<>();
         Set<String> pkgPkgs = new LinkedHashSet<>();
-        for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
+        for (Map.Entry<String, ?> e : all.entrySet()) {
             String k = e.getKey();
-            if (!k.startsWith("bk:")) continue;
-            String val = String.valueOf(e.getValue());
+            if (k == null || !k.startsWith("bk:")) continue;
+            String val = e.getValue() == null ? "null" : String.valueOf(e.getValue());
             if (k.startsWith("bk:pkg:")) {
-                pkgPkgs.add(k.substring("bk:pkg:".length()));
+                String pkg = k.substring("bk:pkg:".length());
+                if (!Debloat.esCritico(pkg)) pkgPkgs.add(pkg);
             } else if (k.equals("bk:display:match")) {
-                if (!val.isEmpty() && !"null".equals(val)) {
-                    cmd.append("cmd display set-match-content-frame-rate-pref ").append(val).append("; ");
-                }
+                if (val.matches("\\d+")) addChecked(body, "cmd display set-match-content-frame-rate-pref " + val);
             } else if (k.startsWith("bk:game:mode:")) {
-                gamePkgs.add(k.substring("bk:game:mode:".length()));
+                String pkg = k.substring("bk:game:mode:".length());
+                if (pkg.matches("[A-Za-z0-9_.]+")) gamePkgs.add(pkg);
             } else if (k.startsWith("bk:game:fps:") || k.startsWith("bk:game:scale:")) {
                 int i = k.indexOf(':', 8);
-                if (i > 0) gamePkgs.add(k.substring(i + 1));
+                if (i > 0) {
+                    String pkg = k.substring(i + 1);
+                    if (pkg.matches("[A-Za-z0-9_.]+")) gamePkgs.add(pkg);
+                }
             } else {
                 String rest = k.substring(3);
                 int i = rest.indexOf(':');
                 if (i <= 0) continue;
                 String ns = rest.substring(0, i), key = rest.substring(i + 1);
+                if (!ns.matches("[a-z]+") || !key.matches("[A-Za-z0-9_.]+")) continue;
                 if (val.isEmpty() || "null".equals(val)) {
-                    cmd.append("settings delete ").append(ns).append(' ').append(key).append("; ");
+                    addChecked(body, "settings delete " + ns + " " + key);
                 } else {
-                    cmd.append("settings put ").append(ns).append(' ').append(key)
-                            .append(" '").append(val.replace("'", "'\\''")).append("'; ");
+                    addChecked(body, "settings put " + ns + " " + key + " '" + val.replace("'", "'\\''") + "'");
                 }
             }
         }
         for (String pkg : gamePkgs) {
-            String mode = prefs.getString("bk:game:mode:" + pkg, null);
-            String fps = prefs.getString("bk:game:fps:" + pkg, "0");
-            String scale = prefs.getString("bk:game:scale:" + pkg, "0");
+            String mode = all.get("bk:game:mode:" + pkg) == null ? null : String.valueOf(all.get("bk:game:mode:" + pkg));
+            String fps = all.get("bk:game:fps:" + pkg) == null ? null : String.valueOf(all.get("bk:game:fps:" + pkg));
+            String scale = all.get("bk:game:scale:" + pkg) == null ? null : String.valueOf(all.get("bk:game:scale:" + pkg));
             try {
-                if (Integer.parseInt(fps) > 0 && Float.parseFloat(scale) > 0f) {
-                    cmd.append("cmd game set --fps ").append(fps).append(" --downscale ").append(scale)
-                            .append(' ').append(pkg).append("; ");
+                if (fps != null && scale != null && Integer.parseInt(fps) > 0 && scale.matches("[0-9.]+")
+                        && Float.parseFloat(scale) > 0f) {
+                    addChecked(body, "cmd game set --fps " + Integer.parseInt(fps) + " --downscale " + scale + " " + pkg);
                 }
             } catch (Throwable ignored) {}
-            if (mode != null && !mode.isEmpty()) {
-                cmd.append("cmd game mode ").append(mode).append(' ').append(pkg).append("; ");
+            if (mode != null && mode.matches("[A-Za-z]+")) {
+                addChecked(body, "cmd game mode " + mode + " " + pkg);
             }
         }
-        for (String pkg : pkgPkgs) {
-            if (!Debloat.esCritico(pkg)) cmd.append("pm enable --user 0 ").append(pkg).append("; ");
+        return new RestaurarPlan(checkedWrap(body.toString()), new ArrayList<>(pkgPkgs));
+    }
+
+    static boolean restaurar(Context c) {
+        if (!Sh.ready()) return false;
+        SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        RestaurarPlan plan = planRestaurar(prefs.getAll());
+        Sh.Result r = Sh.exec(plan.cmd);
+        if (!r.ok()) return false;
+        if (!plan.pkgPkgs.isEmpty()) {
+            int enabled = Debloat.habilitar(c, plan.pkgPkgs);
+            if (enabled != plan.pkgPkgs.size()) return false;
         }
-        if (cmd.length() == 0) return true;
-        String out = Sh.shell(cmd.toString());
-        if (out == null) return false;
         SharedPreferences.Editor ed = prefs.edit().putBoolean("applied", false);
-        for (String pkg : pkgPkgs) ed.remove("bk:pkg:" + pkg);
+        for (String k : new ArrayList<>(prefs.getAll().keySet())) {
+            if (k.startsWith("bk:")) ed.remove(k);
+        }
         ed.apply();
         return true;
     }

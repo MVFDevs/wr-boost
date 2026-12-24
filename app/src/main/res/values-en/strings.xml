@@ -184,6 +184,7 @@
     <string name="cap_game_custom">Game Space: custom mode for the selected game</string>
     <string name="cap_game_custom_no_game">Game Space: custom mode not available for this game</string>
     <string name="cap_game_custom_no">Game Space: custom mode not supported</string>
+    <string name="cap_game_custom_unknown">Game Space: custom mode (could not verify; requires Shizuku and the game installed)</string>
     <string name="cap_match">Match panel refresh rate to game</string>
     <string name="cap_match_no">Match panel refresh rate to game: not supported</string>
     <string name="cap_refresh">System refresh rate (min/peak) and animations</string>
@@ -257,6 +258,7 @@
     <string name="loading_reset">Restoring changes and resetting…</string>
     <string name="reset_fail">Could not restore changes; nothing was reset</string>
     <string name="toast_no_link">Could not open the link on this device</string>
+    <string name="toast_action_fail">Could not complete the action</string>
 
     <!-- Updates from GitHub Releases -->
     <string name="btn_check_update">Check for updates</string>
