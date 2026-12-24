@@ -3,6 +3,11 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.2.1] - 2026-12-24
+
+### Changed
+- Debloat: si las apps prescindibles de la lista ya están deshabilitadas, al pulsar "Elegir apps a deshabilitar" (wizard) o "Debloat (apps prescindibles)" (Equipo) se muestra un modal indicando que ya se deshabilitaron las apps principales del debloat. Se quitó la opción de reactivar apps desde ese diálogo; para volver a habilitarlas se usa **Restaurar todo** en Estado.
+
 ## [0.2.0] - 2026-12-24
 
 ### Added

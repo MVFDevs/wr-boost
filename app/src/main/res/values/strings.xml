@@ -214,7 +214,7 @@
     <string name="wiz_intro_title">Bienvenido a WR Boost</string>
     <string name="wiz_intro_body">WR Boost optimiza tu teléfono y Wild Rift sin root, usando Shizuku (permisos de ADB).\n\n• Sistema: refresco de pantalla, animaciones, escaneo Wi-Fi/Bluetooth, datos móviles, No molestar y extras del fabricante.\n• Wild Rift: perfiles Estable 60 / Fluido 90 / Máximo 120 con FPS y escalado de resolución.\n• Monitor y Análisis: mide FPS, GPU, temperaturas, RAM y swap, y recomienda ajustes con la última grabación.\n• Todo es reversible: guarda los valores originales y \"Restaurar todo\" los devuelve.\n\nPara aplicar cambios necesitas Shizuku activo y con permiso.</string>
     <string name="wiz_debloat_title">Debloat: optimiza el teléfono</string>
-    <string name="wiz_debloat_body">¿Quieres hacer debloat? Deshabilitar apps prescindibles que vinieron instaladas (tiendas, servicios o apps que no usas) libera recursos y reduce procesos en segundo plano.\n\nSolo se muestran paquetes de una lista curada que están instalados en este equipo. Nada se desinstala: se deshabilita y se puede reactivar desde este paso o con \"Restaurar todo\".</string>
+    <string name="wiz_debloat_body">¿Quieres hacer debloat? Deshabilitar apps prescindibles que vinieron instaladas (tiendas, servicios o apps que no usas) libera recursos y reduce procesos en segundo plano.\n\nSolo se muestran paquetes de una lista curada que están instalados en este equipo. Nada se desinstala: se deshabilita y se puede reactivar con \"Restaurar todo\".</string>
     <string name="wiz_debloat_do">Elegir apps a deshabilitar</string>
     <string name="wiz_caps_title">¿Qué es compatible con tu equipo?</string>
     <string name="wiz_caps_body">WR Boost detecta qué opciones soporta realmente tu teléfono y marca como no disponibles las que no aplican.</string>
@@ -244,15 +244,12 @@
     <string name="debloat_loading">Buscando apps prescindibles…</string>
     <string name="debloat_title">Debloat (apps prescindibles)</string>
     <string name="debloat_disable">Deshabilitar</string>
-    <string name="debloat_reactivate">Reactivar…</string>
-    <string name="debloat_reactivate_title">Reactivar apps deshabilitadas</string>
-    <string name="debloat_reactivate_ok">Reactivar</string>
     <string name="debloat_none">No hay apps prescindibles de la lista en este equipo</string>
     <string name="debloat_none_selected">No seleccionaste ninguna app</string>
     <string name="debloat_done">%1$d apps deshabilitadas</string>
-    <string name="debloat_reactivated">%1$d apps reactivadas</string>
+    <string name="debloat_done_title">Debloat ya aplicado</string>
+    <string name="debloat_done_msg">Ya se deshabilitaron las apps principales del debloat de la lista para este equipo. Si quieres volver a habilitarlas, usa \"Restaurar todo\" en la pestaña Estado.</string>
     <string name="loading_debloat">Deshabilitando apps…</string>
-    <string name="loading_debloat_on">Reactivando apps…</string>
 
     <string name="btn_full_reset">Reiniciar todo y repetir la guía</string>
     <string name="reset_title">Reiniciar todo</string>

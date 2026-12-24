@@ -24,7 +24,7 @@ Funciona en **cualquier teléfono o tablet Android** (Android 8.0 o superior): l
 - **Monitor de rendimiento**: FPS, frame pacing, GPU, temperaturas, PSS de Wild Rift, RAM libre y refresco activo, con grabación a CSV en segundo plano mientras juegas.
 - **Análisis y recomendaciones**: analiza la última grabación del monitor (FPS medio/mínimo, jank, GPU, térmico, temperaturas, RAM) y recomienda ajustes concretos (bajar/subir preset, bajar/subir escalado, cerrar apps de fondo) con un botón para aplicar la recomendación dentro de la app.
 - **Wizard inicial**: la primera vez que abres la app te guía por una introducción, el debloat opcional, las capacidades reales de tu equipo y te deja listo para optimizar Wild Rift. Si Shizuku no está listo, muestra un aviso con enlace a Play Store (si falta instalarlo) o a la guía oficial (si falta activar la depuración inalámbrica). Se puede repetir desde **Equipo → Repetir guía**.
-- **Debloat opcional y reversible**: deshabilita apps prescindibles de una lista curada y conservadora (solo las instaladas en tu equipo) para liberar recursos, con backup y reactivación desde el mismo paso o con **Restaurar todo**.
+- **Debloat opcional y reversible**: deshabilita apps prescindibles de una lista curada y conservadora (solo las instaladas en tu equipo) para liberar recursos, con backup y reactivación con **Restaurar todo**. Si las apps principales del debloat ya están deshabilitadas, el paso lo indica con un aviso.
 - **Reversible**: guarda los valores originales y con **Restaurar todo** vuelve todo a como estaba. No desinstala nada ni toca paquetes críticos del sistema (no rompe llamadas, cámara, teclado, launcher, etc.).
 - **Reiniciar todo**: botón en la pantalla principal que restaura los ajustes originales, reactiva las apps deshabilitadas por el debloat, borra las preferencias de la app y vuelve al inicio del wizard.
 - **Actualizaciones desde GitHub**: al abrir la app se consulta la última release de GitHub y, si hay una versión nueva, se muestra un aviso con las notas (una vez por versión). También hay un botón **Buscar actualización** en la pantalla principal que descarga el APK del release y lo instala mediante el instalador de Android (`PackageInstaller`).
@@ -79,7 +79,7 @@ Notas por OEM:
 - **Sin root**, sin bootloader, sin particiones.
 - Solo se ejecutan comandos de un catálogo definido (no hay shell libre desde la UI).
 - Antes de escribir se guarda el valor original; **Restaurar todo** lo devuelve.
-- El debloat es manual y opcional: solo paquetes de una lista curada, nunca críticos (lista negra hard-codeada); se deshabilitan con `pm disable-user` y se reactivan con **Restaurar todo** o desde el mismo paso. No se desinstala nada.
+- El debloat es manual y opcional: solo paquetes de una lista curada, nunca críticos (lista negra hard-codeada); se deshabilitan con `pm disable-user` y se reactivan con **Restaurar todo**. No se desinstala nada.
 - No tiene telemetría, cuentas ni publicidad. Solo usa internet para consultar la última release en GitHub (`api.github.com` / `github.com`) y descargar el APK de actualización cuando el usuario lo acepta; el resto de la app funciona sin conexión.
 - Los ajustes de FPS/escala/modo de juego dependen de que el equipo exponga `cmd game`; si no, se indica como no soportado.
 
@@ -108,7 +108,7 @@ game_optimizer/
 │   ├─ Juegos.java          detección de Wild Rift
 │   ├─ Cat.java             catálogo de checks, aplicar, backup y restaurar
 │   ├─ Fondo.java           apps de fondo (top PSS, con lista protegida)
-│   ├─ Debloat.java         lista curada de apps prescindibles + deshabilitar/reactivar
+│   ├─ Debloat.java         lista curada de apps prescindibles + deshabilitar/habilitar
 │   ├─ Monitor.java         métricas + exportación CSV
 │   ├─ MonitorService.java  servicio en primer plano para grabar en segundo plano
 │   ├─ Analisis.java        análisis de la última grabación y recomendaciones

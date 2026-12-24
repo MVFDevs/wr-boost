@@ -1728,9 +1728,13 @@ public class MainActivity extends Activity {
                 if (on.isEmpty() && off.isEmpty()) {
                     Toast.makeText(this, R.string.debloat_none, Toast.LENGTH_SHORT).show();
                 } else if (on.isEmpty()) {
-                    showReenableDialog(off);
+                    new AlertDialog.Builder(this)
+                            .setTitle(R.string.debloat_done_title)
+                            .setMessage(R.string.debloat_done_msg)
+                            .setPositiveButton(R.string.cap_ok, null)
+                            .show();
                 } else {
-                    showDisableDialog(on, off);
+                    showDisableDialog(on);
                 }
             });
         });
@@ -1742,9 +1746,9 @@ public class MainActivity extends Activity {
         return labels;
     }
 
-    private void showDisableDialog(List<Debloat.Item> on, List<Debloat.Item> off) {
+    private void showDisableDialog(List<Debloat.Item> on) {
         final boolean[] checked = new boolean[on.size()];
-        AlertDialog.Builder b = new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this)
                 .setTitle(R.string.debloat_title)
                 .setMultiChoiceItems(debloatLabels(on), checked, (d, which, isChecked) -> checked[which] = isChecked)
                 .setPositiveButton(R.string.debloat_disable, (d, w) -> {
@@ -1754,39 +1758,17 @@ public class MainActivity extends Activity {
                         Toast.makeText(this, R.string.debloat_none_selected, Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    runDebloat(pkgs, false);
-                })
-                .setNegativeButton(R.string.dlg_cancel, null);
-        if (!off.isEmpty()) {
-            final List<Debloat.Item> foff = off;
-            b.setNeutralButton(R.string.debloat_reactivate, (d, w) -> showReenableDialog(foff));
-        }
-        b.show();
-    }
-
-    private void showReenableDialog(List<Debloat.Item> off) {
-        final boolean[] checked = new boolean[off.size()];
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.debloat_reactivate_title)
-                .setMultiChoiceItems(debloatLabels(off), checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton(R.string.debloat_reactivate_ok, (d, w) -> {
-                    List<String> pkgs = new ArrayList<>();
-                    for (int i = 0; i < off.size(); i++) if (checked[i]) pkgs.add(off.get(i).pkg);
-                    if (pkgs.isEmpty()) {
-                        Toast.makeText(this, R.string.debloat_none_selected, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    runDebloat(pkgs, true);
+                    runDebloat(pkgs);
                 })
                 .setNegativeButton(R.string.dlg_cancel, null)
                 .show();
     }
 
-    private void runDebloat(List<String> pkgs, boolean habilitar) {
-        beginActionLoading(getString(habilitar ? R.string.loading_debloat_on : R.string.loading_debloat));
+    private void runDebloat(List<String> pkgs) {
+        beginActionLoading(getString(R.string.loading_debloat));
         runBg(() -> {
-            final int n = habilitar ? Debloat.habilitar(this, pkgs) : Debloat.deshabilitar(this, pkgs);
-            final String msg = getString(habilitar ? R.string.debloat_reactivated : R.string.debloat_done, n);
+            final int n = Debloat.deshabilitar(this, pkgs);
+            final String msg = getString(R.string.debloat_done, n);
             runOnUiThread(() -> {
                 if (destroyed) return;
                 endActionLoading();

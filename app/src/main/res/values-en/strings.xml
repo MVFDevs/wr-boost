@@ -213,7 +213,7 @@
     <string name="wiz_intro_title">Welcome to WR Boost</string>
     <string name="wiz_intro_body">WR Boost optimizes your phone and Wild Rift without root, using Shizuku (ADB permissions).\n\n• System: refresh rate, animations, Wi-Fi/Bluetooth scanning, mobile data, Do Not Disturb and vendor extras.\n• Wild Rift: Stable 60 / Smooth 90 / Max 120 profiles with FPS and resolution scale.\n• Monitor and Analysis: measure FPS, GPU, temperatures, RAM and swap, and recommend tweaks from the last recording.\n• Everything is reversible: original values are saved and \"Restore all\" brings them back.\n\nTo apply changes you need Shizuku running and permitted.</string>
     <string name="wiz_debloat_title">Debloat: optimize your phone</string>
-    <string name="wiz_debloat_body">Do you want to debloat? Disabling optional preinstalled apps (stores, services or apps you do not use) frees resources and reduces background processes.\n\nOnly packages from a curated list that are installed on this device are shown. Nothing is uninstalled: apps are disabled and can be re-enabled from this step or with \"Restore all\".</string>
+    <string name="wiz_debloat_body">Do you want to debloat? Disabling optional preinstalled apps (stores, services or apps you do not use) frees resources and reduces background processes.\n\nOnly packages from a curated list that are installed on this device are shown. Nothing is uninstalled: apps are disabled and can be re-enabled with \"Restore all\".</string>
     <string name="wiz_debloat_do">Choose apps to disable</string>
     <string name="wiz_caps_title">What is compatible with your device?</string>
     <string name="wiz_caps_body">WR Boost detects which options your phone really supports and marks the ones that do not apply as unavailable.</string>
@@ -228,15 +228,12 @@
     <string name="debloat_loading">Looking for optional apps…</string>
     <string name="debloat_title">Debloat (optional apps)</string>
     <string name="debloat_disable">Disable</string>
-    <string name="debloat_reactivate">Re-enable…</string>
-    <string name="debloat_reactivate_title">Re-enable disabled apps</string>
-    <string name="debloat_reactivate_ok">Re-enable</string>
     <string name="debloat_none">No optional apps from the list on this device</string>
     <string name="debloat_none_selected">No app selected</string>
     <string name="debloat_done">%1$d apps disabled</string>
-    <string name="debloat_reactivated">%1$d apps re-enabled</string>
+    <string name="debloat_done_title">Debloat already applied</string>
+    <string name="debloat_done_msg">The main debloat apps from the list for this device are already disabled. If you want to re-enable them, use \"Restore all\" in the Status tab.</string>
     <string name="loading_debloat">Disabling apps…</string>
-    <string name="loading_debloat_on">Re-enabling apps…</string>
 
     <string name="wiz_shizuku_title">Shizuku is not connected</string>
     <string name="wiz_shizuku_body">Without Shizuku you will not be able to apply most optimizations, debloat or use the monitor. You will only be able to see status and device information.\n\nYou can continue and connect it later.</string>
