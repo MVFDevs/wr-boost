@@ -10,6 +10,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
@@ -144,6 +145,7 @@ public class MainActivity extends Activity {
     private AlertDialog accionLoading;
     private Runnable accionLoadingRunnable;
     private boolean monAvisoAnalisis = false;
+    private boolean pendingRecordStart = false;
     private boolean dndOn = false, sampleBusy = false, wasRecording = false;
     private long lastSampleAt = 0;
     private Monitor.Muestra lastMuestra, lastRendered;
@@ -182,7 +184,7 @@ public class MainActivity extends Activity {
         LinearLayout headerRow = new LinearLayout(this);
         headerRow.setOrientation(LinearLayout.HORIZONTAL);
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
-        headerRow.addView(iconView(R.drawable.wr_glyph, 19, 32));
+        headerRow.addView(iconView(R.drawable.wrboost_glyph, 30, 30));
         TextView titleTv = text(getString(R.string.title_app), C_TEXT, 22, true);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.setMargins(dp(8), 0, 0, 0);
@@ -908,19 +910,39 @@ public class MainActivity extends Activity {
             return;
         }
         if (!MonitorService.recording) {
-            if (android.os.Build.VERSION.SDK_INT >= 33
-                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            if (Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                pendingRecordStart = true;
                 requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 99);
+                return;
             }
-            lastRendered = null;
-            lastMuestra = null;
-            monAvisoAnalisis = false;
-            prefs.edit().putInt("rec_preset", activePreset).putFloat("rec_scale", escalaActiva).apply();
-            MonitorService.start(this);
-            setTxt(btnMon, R.string.mon_btn_stop);
-            updateMonState();
+            startRecordingNow();
         } else {
             MonitorService.stop(this);
+        }
+    }
+
+    private void startRecordingNow() {
+        lastRendered = null;
+        lastMuestra = null;
+        monAvisoAnalisis = false;
+        prefs.edit().putInt("rec_preset", activePreset).putFloat("rec_scale", escalaActiva).apply();
+        MonitorService.start(this);
+        setTxt(btnMon, R.string.mon_btn_stop);
+        updateMonState();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != 99) return;
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        boolean start = pendingRecordStart;
+        pendingRecordStart = false;
+        if (granted) {
+            if (start) startRecordingNow();
+        } else if (start) {
+            Toast.makeText(this, R.string.mon_need_notif, Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1211,7 +1233,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, dp(4));
 
-        row.addView(iconView(R.drawable.wr_glyph, 21, 35));
+        row.addView(iconView(R.drawable.wrboost_glyph, 30, 30));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(text(g.label, C_TEXT, 15, true));
@@ -1586,11 +1608,22 @@ public class MainActivity extends Activity {
 
     private ImageView centeredLogo(int heightDp) {
         ImageView iv = new ImageView(this);
-        iv.setImageResource(R.drawable.wr_logo);
+        iv.setImageResource(R.drawable.wrboost_logo);
         iv.setAdjustViewBounds(true);
         iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        float ratio = 3.6f;
+        try {
+            android.graphics.drawable.Drawable d = getResources().getDrawable(R.drawable.wrboost_logo, null);
+            if (d != null && d.getIntrinsicHeight() > 0) {
+                ratio = d.getIntrinsicWidth() / (float) d.getIntrinsicHeight();
+            }
+        } catch (Throwable ignored) {}
+        float density = getResources().getDisplayMetrics().density;
+        int screenDp = Math.round(getResources().getDisplayMetrics().widthPixels / density);
+        int availDp = Math.max(120, screenDp - 72);
+        int h = Math.min(heightDp, Math.max(40, (int) (availDp / ratio)));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(heightDp));
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(h));
         lp.gravity = Gravity.CENTER_HORIZONTAL;
         lp.setMargins(0, dp(2), 0, dp(8));
         iv.setLayoutParams(lp);
@@ -1601,7 +1634,7 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(iconView(R.drawable.wr_glyph, 21, 35));
+        row.addView(iconView(R.drawable.wrboost_glyph, 30, 30));
         TextView tv = text(title, C_TEXT, 20, true);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMargins(dp(10), 0, 0, 0);

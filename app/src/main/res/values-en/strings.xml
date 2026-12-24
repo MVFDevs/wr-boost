@@ -154,6 +154,7 @@
     <string name="mon_notif_text">Tap to return to the app</string>
     <string name="mon_save_fail">Could not save CSV</string>
     <string name="mon_need_shizuku">Start Shizuku to monitor</string>
+    <string name="mon_need_notif">Enable notification permission to record in the background</string>
     <string name="mon_fps">FPS (RenderRate)</string>
     <string name="mon_frame">Frame pacing (median · p95 · jank)</string>
     <string name="mon_gpu">GPU (load · freq)</string>

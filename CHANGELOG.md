@@ -3,6 +3,15 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.3.2] - 2026-12-24
+
+### Changed
+- **Marca propia**: se reemplazaron los logos de Wild Rift/Riot por un emblema y logotipo originales de WR Boost (`wrboost_logo.xml`, `wrboost_glyph.xml`, `docs/wrboost_logo.*`, `docs/wrboost_glyph.*`) y el ícono de launcher usa el emblema nuevo. Se mantiene el aviso de proyecto no oficial y los nombres de Wild Rift solo como referencia descriptiva.
+- README: se quitó el aviso de actualización desde v0.1.x (la app es de uso personal).
+
+### Fixed
+- Monitor: en Android 13+ la grabación espera a que el usuario responda el permiso de notificaciones antes de iniciar el servicio; si lo niega, avisa y no deja una grabación oculta. (Detectado al probar en la tablet.)
+
 ## [0.3.1] - 2026-12-24
 
 ### Fixed

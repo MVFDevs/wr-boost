@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/wr_logo.png" alt="League of Legends: Wild Rift" width="420">
+  <img src="docs/wrboost_logo.png" alt="WR Boost" width="420">
 </p>
 <p align="center">
-  <img src="docs/wr_glyph.png" alt="WR Boost" width="48">
+  <img src="docs/wrboost_glyph.png" alt="WR Boost" width="64">
 </p>
 
 # WR Boost
@@ -70,8 +70,6 @@ Las capacidades detectadas se muestran en el paso correspondiente del wizard, co
 5. Ir a **Estado** → **Re-aplicar perfil**. Para volver atrás: **Restaurar todo** (solo ajustes) o **Reiniciar todo y repetir la guía** (restaura ajustes y debloat, borra preferencias y vuelve al wizard).
 6. Opcional: **Apps de fondo…**, **Activar No molestar**, **Equipo → Debloat**, y pestaña **Monitor** para grabar FPS/temperaturas a CSV (`Descargas/WRBoost/`).
 
-**Si vienes de v0.1.x:** esas versiones estaban firmadas con otra clave. Desinstala una vez la app anterior e instala la v0.2.x/v0.3.x; desde la v0.2.0 en adelante las actualizaciones se instalan encima sin desinstalar. Antes de desinstalar la vieja versión, usa **Restaurar todo** si tenías ajustes aplicados.
-
 **Si aparece Google Play Protect al actualizar:** es el análisis normal de Android para apps instaladas fuera de Play Store. Toca **Analizar app** y, cuando indique que la app parece segura, toca **Instalar**.
 
 Notas por OEM:
@@ -124,9 +122,9 @@ game_optimizer/
 │   ├─ BootReceiver.java    re-aplicar al reiniciar (si Shizuku ya está activo)
 │   └─ MainActivity.java    UI (wizard inicial + Estado / Juegos / Equipo / Monitor / Análisis) + permisos Shizuku
 ├─ app/src/main/res/drawable/
-│   ├─ wr_logo.xml          logo de Wild Rift vectorizado (naranja + cyan)
-│   ├─ wr_glyph.xml         símbolo de Wild Rift vectorizado
-│   └─ ic_launcher.xml      ícono de la app (símbolo sobre fondo oscuro)
+│   ├─ wrboost_logo.xml     logo propio de WR Boost (emblema + texto)
+│   ├─ wrboost_glyph.xml    emblema propio de WR Boost
+│   └─ ic_launcher.xml      ícono de la app (emblema sobre fondo oscuro)
 ├─ tools/emu.ps1            emulador local para probar la UI
 ├─ app/src/main/res/values/strings.xml     español
 ├─ app/src/main/res/values-en/strings.xml  inglés
@@ -163,10 +161,10 @@ La firma de release se toma de `game_optimizer/keystore.properties` (ignorado po
 Cada release publica el APK como `WRBoost-vX.Y.Z.apk`, su archivo `WRBoost-vX.Y.Z.apk.sha256` y el SHA-256 en las notas del release.
 
 ```powershell
-Get-FileHash .\WRBoost-v0.3.1.apk -Algorithm SHA256
+Get-FileHash .\WRBoost-v0.3.2.apk -Algorithm SHA256
 ```
 ```bash
-sha256sum -c WRBoost-v0.3.1.apk.sha256
+sha256sum -c WRBoost-v0.3.2.apk.sha256
 ```
 
 ## Licencia
