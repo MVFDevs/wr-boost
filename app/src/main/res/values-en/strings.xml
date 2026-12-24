@@ -172,7 +172,7 @@
     <string name="thermal_3">severe</string>
     <string name="thermal_4">critical</string>
 
-    <string name="btn_caps">See what can be done here</string>
+    <string name="btn_caps">See what can be done on this device</string>
     <string name="cap_title">What can be done on this device</string>
     <string name="cap_yes_header">Available:</string>
     <string name="cap_no_header">Not available:</string>
@@ -203,4 +203,76 @@
     <string name="dev_cap_interv">fps + scale (--fps / --downscale)</string>
     <string name="dev_cap_match">Match content frame rate</string>
     <string name="dev_cap_dnd">DND (set_dnd)</string>
+
+    <!-- First-run wizard and debloat -->
+    <string name="wiz_step">Step %1$d of %2$d</string>
+    <string name="wiz_next">Next</string>
+    <string name="wiz_back">Back</string>
+    <string name="wiz_start">Get started</string>
+    <string name="wiz_skip">Skip guide</string>
+    <string name="wiz_intro_title">Welcome to WR Boost</string>
+    <string name="wiz_intro_body">WR Boost optimizes your phone and Wild Rift without root, using Shizuku (ADB permissions).\n\n• System: refresh rate, animations, Wi-Fi/Bluetooth scanning, mobile data, Do Not Disturb and vendor extras.\n• Wild Rift: Stable 60 / Smooth 90 / Max 120 profiles with FPS and resolution scale.\n• Monitor and Analysis: measure FPS, GPU, temperatures, RAM and swap, and recommend tweaks from the last recording.\n• Everything is reversible: original values are saved and \"Restore all\" brings them back.\n\nTo apply changes you need Shizuku running and permitted.</string>
+    <string name="wiz_debloat_title">Debloat: optimize your phone</string>
+    <string name="wiz_debloat_body">Do you want to debloat? Disabling optional preinstalled apps (stores, services or apps you do not use) frees resources and reduces background processes.\n\nOnly packages from a curated list that are installed on this device are shown. Nothing is uninstalled: apps are disabled and can be re-enabled from this step or with \"Restore all\".</string>
+    <string name="wiz_debloat_do">Choose apps to disable</string>
+    <string name="wiz_caps_title">What is compatible with your device?</string>
+    <string name="wiz_caps_body">WR Boost detects which options your phone really supports and marks the ones that do not apply as unavailable.</string>
+    <string name="wiz_caps_wait">Connect Shizuku and grant permission to detect your device capabilities.</string>
+    <string name="wiz_caps_loading">Analyzing your device…</string>
+    <string name="wiz_done_title">All set!</string>
+    <string name="wiz_done_body">You can now optimize Wild Rift and your phone from the tabs:\n\n• Games: pick a profile and scale, then tap \"Apply now\".\n• Status: see what is applied, close background apps or enable Do Not Disturb.\n• Device: device info, capabilities and debloat.\n• Monitor and Analysis: record a match and get recommendations.\n\nYou can replay this guide from Device → \"Replay guide\".</string>
+    <string name="wiz_done_go">Start optimizing</string>
+    <string name="wiz_done_status">View status</string>
+    <string name="wiz_reopen">Replay guide</string>
+    <string name="debloat_btn">Debloat (optional apps)</string>
+    <string name="debloat_loading">Looking for optional apps…</string>
+    <string name="debloat_title">Debloat (optional apps)</string>
+    <string name="debloat_disable">Disable</string>
+    <string name="debloat_reactivate">Re-enable…</string>
+    <string name="debloat_reactivate_title">Re-enable disabled apps</string>
+    <string name="debloat_reactivate_ok">Re-enable</string>
+    <string name="debloat_none">No optional apps from the list on this device</string>
+    <string name="debloat_none_selected">No app selected</string>
+    <string name="debloat_done">%1$d apps disabled</string>
+    <string name="debloat_reactivated">%1$d apps re-enabled</string>
+    <string name="loading_debloat">Disabling apps…</string>
+    <string name="loading_debloat_on">Re-enabling apps…</string>
+
+    <string name="wiz_shizuku_title">Shizuku is not connected</string>
+    <string name="wiz_shizuku_body">Without Shizuku you will not be able to apply most optimizations, debloat or use the monitor. You will only be able to see status and device information.\n\nYou can continue and connect it later.</string>
+    <string name="wiz_shizuku_perm_body">Shizuku is connected, but the app does not have permission. Without permission you will not be able to apply most optimizations, debloat or use the monitor.\n\nAccept the permission prompt on screen. If it does not appear, check that Wireless debugging (ADB) is active using the official guide.</string>
+    <string name="wiz_shizuku_not_installed">Shizuku is not installed. Do you want to install it from Play Store?</string>
+    <string name="wiz_shizuku_installed_inactive">Shizuku is installed but not active. If Wireless debugging (ADB) is not enabled, you will not be able to do much: enable it and start Shizuku following the official guide.</string>
+    <string name="wiz_link_install">Install Shizuku from Play Store</string>
+    <string name="wiz_link_guide">Open the official guide to enable Wireless debugging</string>
+    <string name="wiz_continue_anyway">Continue anyway</string>
+
+    <string name="skip_title">Skip the guide</string>
+    <string name="skip_msg">The guide is essential for the app to work properly: it helps you review your device capabilities, do the debloat and get everything ready step by step.\n\nAre you sure you want to skip it?</string>
+    <string name="skip_continue">Complete the guide</string>
+    <string name="skip_confirm">Skip anyway</string>
+
+    <string name="btn_full_reset">Reset everything and replay the guide</string>
+    <string name="reset_title">Reset everything</string>
+    <string name="reset_msg">Original settings will be restored and apps disabled by debloat will be re-enabled. App preferences will also be cleared and you will return to the start of the guide.</string>
+    <string name="reset_msg_no_shizuku">Shizuku is not connected. To restore applied changes and debloat, connect Shizuku first so backups are not lost.</string>
+    <string name="reset_confirm">Reset</string>
+    <string name="loading_reset">Restoring changes and resetting…</string>
+    <string name="reset_fail">Could not restore changes; nothing was reset</string>
+    <string name="toast_no_link">Could not open the link on this device</string>
+
+    <!-- Updates from GitHub Releases -->
+    <string name="btn_check_update">Check for updates</string>
+    <string name="dev_version">Installed version</string>
+    <string name="update_title">New version available</string>
+    <string name="update_msg">A new version (%1$s) is available. You have %2$s installed.</string>
+    <string name="update_now">Download and install</string>
+    <string name="update_later">Later</string>
+    <string name="update_none">You already have the latest version (%1$s)</string>
+    <string name="update_error">Could not check for updates. Check your internet connection.</string>
+    <string name="update_download_fail">Could not download the update</string>
+    <string name="update_install_fail">Could not install the update</string>
+    <string name="update_installed">Update installed</string>
+    <string name="update_permission_msg">Allow WR Boost to install unknown apps and try again</string>
+    <string name="loading_update">Downloading update…</string>
 </resources>

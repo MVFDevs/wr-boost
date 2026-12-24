@@ -8,6 +8,9 @@ captures/
 
 # Local config / IDE
 local.properties
+keystore.properties
+*.jks
+*.keystore
 .idea/
 *.iml
 

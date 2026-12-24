@@ -3,6 +3,23 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.2.0] - 2026-12-24
+
+### Added
+- **Wizard inicial** (solo la primera vez que se abre la app): introducción → debloat opcional → revisión de capacidades del equipo → listo, y al terminar entra a las pestañas de siempre (arranca en Juegos si se elige "Empezar a optimizar"). Se guarda `wizard_done` en preferencias y se puede repetir desde **Equipo → Repetir guía**.
+- **Aviso de Shizuku al comenzar la guía**: si Shizuku no está conectado, un modal advierte que sin él no se pueden aplicar optimizaciones, debloat ni monitor. Si no está instalado, ofrece un enlace a Play Store; si está instalado pero inactivo (o sin permiso), ofrece un enlace a la guía oficial para activar la depuración inalámbrica (`https://shizuku.rikka.app/guide/setup/#start-via-wireless-debugging`). Se puede continuar de todos modos.
+- **Aviso al saltar la guía**: "Saltar guía" muestra un modal explicando que la guía es esencial para el funcionamiento correcto de la app, con opción de completarla (deja en el mismo paso, para que "Comenzar" haga la validación de Shizuku) o saltarla de todos modos.
+- **Reiniciar todo y repetir la guía**: botón en la pantalla principal que restaura los ajustes originales (`Cat.restaurar`), reactiva las apps deshabilitadas por el debloat, borra las preferencias y archivos internos del monitor, y vuelve al paso 1 del wizard. Si hay respaldos y Shizuku no está conectado, no permite reiniciar para no perder los backups.
+- **Debloat reversible**: lista curada y conservadora de apps prescindibles por OEM (Oplus, Xiaomi) y genéricas (Google), mostrando solo las instaladas; se deshabilitan con `pm disable-user --user 0` vía Shizuku, se guarda backup (`bk:pkg:*`) y se reactivan desde el mismo paso o con **Restaurar todo** (`pm enable --user 0`). Lista negra de paquetes críticos. Accesible también desde **Equipo → Debloat (apps prescindibles)**.
+- El aviso automático "Qué se puede hacer en este equipo" ahora forma parte del paso de capacidades del wizard (sigue disponible en Equipo).
+- Emulador local de desarrollo (`tools/emu.ps1` + AVD `wr_phone` y `wr_tablet`) para probar la UI sin el teléfono.
+- **Logos vectorizados** (VectorDrawable, sin fondos ni cuadros): `wr_logo.xml` (logo de Wild Rift en naranja/cyan) y `wr_glyph.xml` (símbolo cyan). Se muestran en el paso 1 y en los títulos del wizard, en el encabezado principal, en la pestaña Juegos (logo + ícono en la fila del juego) y el símbolo se usa como ícono de launcher.
+- **Actualizaciones desde GitHub Releases**: al abrir la app consulta `releases/latest` y, si hay una versión más nueva que la instalada, muestra un aviso con las notas del release (una vez por versión, `last_update_notified`). Botón **Buscar actualización** en la pantalla principal y versión instalada en Equipo. Descarga el APK del asset del release con `HttpURLConnection` y lo instala con `PackageInstaller` (permisos nuevos `INTERNET` y `REQUEST_INSTALL_PACKAGES`, flujo de autorización de apps desconocidas). Requiere que el APK nuevo esté firmado con la misma clave que el instalado.
+
+### Changed
+- Todos los textos en español de la app pasaron a **español neutro** (sin voseo: "Querés" → "Quieres", "usás" → "usas", "tocá" → "toca", etc.), incluido el README.
+- **Firma estable de release**: `app/build.gradle` firma `buildTypes.release` con una keystore propia leída de `keystore.properties` (ignorado por git junto con `*.jks` y `*.keystore`). `WRBoost.apk` pasó a ser el APK de release firmado. Las versiones nuevas firmadas con esta clave se pueden actualizar entre sí; la primera de ellas (p. ej. v0.2.0) requiere desinstalar una vez la v0.1.2 anterior, firmada con la debug keystore.
+
 ## [0.1.2] - 2026-12-19
 
 ### Added

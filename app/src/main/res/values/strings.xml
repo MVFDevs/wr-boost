@@ -9,7 +9,7 @@
 
     <string name="shizuku_ok">Shizuku: conectado (puede leer y aplicar todo)</string>
     <string name="shizuku_perm">Shizuku: conectado, falta permiso</string>
-    <string name="shizuku_off">Shizuku: no conectado — abrí Shizuku y activá la Depuración inalámbrica</string>
+    <string name="shizuku_off">Shizuku: no conectado — abre Shizuku y activa la Depuración inalámbrica</string>
 
     <string name="btn_reapply">Re-aplicar perfil</string>
     <string name="btn_restore">Restaurar todo</string>
@@ -25,16 +25,16 @@
     <string name="preset_120">Máximo 120</string>
     <string name="preset_detail">%1$d fps · escala %2$s · UI %3$d Hz</string>
     <string name="preset_unsupported">No soportado por el panel (%1$d Hz máx.)</string>
-    <string name="note_preset_start">El preset es un punto de partida; validalo midiendo una partida.</string>
+    <string name="note_preset_start">El preset es un punto de partida; valídalo midiendo una partida.</string>
     <string name="scale_title">Escala de resolución</string>
     <string name="btn_apply_now">Aplicar ahora</string>
-    <string name="apply_hint_pending">Cambios sin aplicar: tocá "Aplicar ahora" para aplicarlos.</string>
+    <string name="apply_hint_pending">Cambios sin aplicar: toca \"Aplicar ahora\" para aplicarlos.</string>
     <string name="apply_hint_ok">Perfil aplicado a Wild Rift.</string>
     <string name="scale_value">%1$s · %2$d %%</string>
     <string name="scale_range">Rango válido del sistema: %1$s a %2$s (paso %3$s)</string>
     <string name="note_ingame">En este equipo los ajustes de FPS y gráficos se cambian dentro del juego; la app aplica solo lo del sistema.</string>
 
-    <string name="row_wait">Activá Shizuku para ver el estado</string>
+    <string name="row_wait">Activa Shizuku para ver el estado</string>
     <string name="row_red">Escaneo Wi-Fi/BT en segundo plano</string>
     <string name="row_mobile">Datos móviles siempre activos</string>
     <string name="row_anim">Animaciones 0,5x</string>
@@ -54,7 +54,7 @@
     <string name="val_manual">manual</string>
     <string name="val_na">n/d</string>
     <string name="val_no_override">sin override</string>
-    <string name="val_choose_game">elegí un juego</string>
+    <string name="val_choose_game">elige un juego</string>
 
     <string name="dlg_apply_title">Aplicar perfil</string>
     <string name="dlg_apply_msg">Se aplicará el perfil \"%1$s\" al sistema y al juego seleccionado. Los valores originales se guardan para poder restaurarlos.</string>
@@ -69,6 +69,7 @@
     <string name="toast_apply_fail">No se pudo aplicar: Shizuku no conectado</string>
     <string name="toast_restored">Ajustes restaurados</string>
     <string name="toast_restore_fail">No se pudo restaurar: Shizuku no conectado</string>
+    <string name="toast_no_link">No se pudo abrir el enlace en este equipo</string>
 
     <string name="dev_model">Modelo</string>
     <string name="dev_oem">Fabricante / skin</string>
@@ -102,7 +103,7 @@
     <string name="tab_analysis">Análisis</string>
     <string name="section_analysis">ANÁLISIS DE LA ÚLTIMA GRABACIÓN</string>
     <string name="an_recs">RECOMENDACIONES</string>
-    <string name="an_none">Todavía no hay grabaciones del monitor. Grabá una partida desde la pestaña Monitor → Iniciar grabación.</string>
+    <string name="an_none">Todavía no hay grabaciones del monitor. Graba una partida desde la pestaña Monitor → Iniciar grabación.</string>
     <string name="an_info_file">Grabación: %1$s · perfil medido: %2$s fps · escala %3$s</string>
     <string name="an_btn_apply">Aplicar recomendación</string>
     <string name="an_applied">Recomendación aplicada al perfil</string>
@@ -116,16 +117,16 @@
     <string name="an_temps">Temperaturas máx. (CPU · Skin)</string>
     <string name="an_ram">RAM libre mínima</string>
     <string name="an_hz">Refresco activo</string>
-    <string name="rec_lower_preset">Rendimiento inestable o calor (FPS medio %1$s, mín %2$s, jank %3$s %%, GPU %4$s %%): probá %5$s para ganar estabilidad.</string>
-    <string name="rec_lower_scale">GPU o temperatura altas (GPU %1$s %%, skin %2$s °C): bajá el escalado de %3$s a %4$s.</string>
-    <string name="rec_maxed">El equipo está al límite con este perfil: cerrá apps de fondo y bajá gráficos/efectos dentro de Wild Rift.</string>
-    <string name="rec_raise_preset">GPU holgada (%1$s %%) y temperaturas normales: probá %2$s para más fluidez.</string>
-    <string name="rec_raise_scale">GPU holgada (%1$s %%) y temperaturas normales: subí el escalado de %2$s a %3$s para más nitidez.</string>
+    <string name="rec_lower_preset">Rendimiento inestable o calor (FPS medio %1$s, mín %2$s, jank %3$s %%, GPU %4$s %%): prueba %5$s para ganar estabilidad.</string>
+    <string name="rec_lower_scale">GPU o temperatura altas (GPU %1$s %%, skin %2$s °C): baja el escalado de %3$s a %4$s.</string>
+    <string name="rec_maxed">El equipo está al límite con este perfil: cierra apps de fondo y baja gráficos/efectos dentro de Wild Rift.</string>
+    <string name="rec_raise_preset">GPU holgada (%1$s %%) y temperaturas normales: prueba %2$s para más fluidez.</string>
+    <string name="rec_raise_scale">GPU holgada (%1$s %%) y temperaturas normales: sube el escalado de %2$s a %3$s para más nitidez.</string>
     <string name="rec_stable">El perfil actual se ve estable (FPS medio %1$s, GPU %2$s %%, térmico máx. %3$s). No hace falta cambiar nada.</string>
-    <string name="rec_ram">RAM libre baja (%1$s MB mínimo): usá "Cerrar apps de fondo" antes de jugar.</string>
-    <string name="rec_few">Pocas muestras con Wild Rift en primer plano (%1$s). Grabá una partida completa desde Monitor → Iniciar grabación.</string>
+    <string name="rec_ram">RAM libre baja (%1$s MB mínimo): usa \"Cerrar apps de fondo\" antes de jugar.</string>
+    <string name="rec_few">Pocas muestras con Wild Rift en primer plano (%1$s). Graba una partida completa desde Monitor → Iniciar grabación.</string>
     <string name="rec_no_fps">No se pudieron leer FPS del juego en esta grabación (atrace no devolvió RenderRate).</string>
-    <string name="rec_swap">Presión de memoria: swap del juego %1$s MB, swap total %2$s MB, kswapd %3$s %%, memoria disponible mín. %4$s MB. Acciones: tocá "Cerrar apps de fondo", reiniciá la tablet antes de jugar y, si sigue, bajá gráficos/efectos dentro de Wild Rift.</string>
+    <string name="rec_swap">Presión de memoria: swap del juego %1$s MB, swap total %2$s MB, kswapd %3$s %%, memoria disponible mín. %4$s MB. Acciones: toca \"Cerrar apps de fondo\", reinicia el dispositivo antes de jugar y, si sigue, baja gráficos/efectos dentro de Wild Rift.</string>
     <string name="btn_bg_apps">Cerrar apps de fondo</string>
     <string name="bg_loading">Buscando apps pesadas en segundo plano…</string>
     <string name="btn_dnd_on">Activar No molestar</string>
@@ -144,7 +145,7 @@
     <string name="mon_recording">Grabando… %1$d muestras</string>
     <string name="mon_saved">CSV guardado en %1$s</string>
     <string name="mon_recovered">Se recuperó una grabación sin cerrar (%1$d muestras): %2$s</string>
-    <string name="mon_go_analysis">Grabación guardada. Andá a la pestaña Análisis para ver el resumen y las recomendaciones.</string>
+    <string name="mon_go_analysis">Grabación guardada. Ve a la pestaña Análisis para ver el resumen y las recomendaciones.</string>
     <string name="loading_apply">Aplicando perfil…</string>
     <string name="loading_restore">Restaurando ajustes…</string>
     <string name="loading_dnd">Cambiando No molestar…</string>
@@ -153,7 +154,7 @@
     <string name="mon_notif_title">WR Boost · Grabando monitor</string>
     <string name="mon_notif_text">Toca para volver a la app</string>
     <string name="mon_save_fail">No se pudo guardar el CSV</string>
-    <string name="mon_need_shizuku">Activá Shizuku para monitorear</string>
+    <string name="mon_need_shizuku">Activa Shizuku para monitorear</string>
     <string name="mon_fps">FPS (RenderRate)</string>
     <string name="mon_frame">Frame pacing (mediana · p95 · jank)</string>
     <string name="mon_gpu">GPU (carga · frecuencia)</string>
@@ -165,14 +166,14 @@
     <string name="mon_swap">Swap (sistema · juego)</string>
     <string name="mon_memavail">Memoria disponible</string>
     <string name="mon_kswapd">kswapd (presión de memoria)</string>
-    <string name="mon_game_closed">Juego cerrado: abrí %1$s para medir FPS</string>
+    <string name="mon_game_closed">Juego cerrado: abre %1$s para medir FPS</string>
     <string name="thermal_0">normal</string>
     <string name="thermal_1">leve</string>
     <string name="thermal_2">moderado</string>
     <string name="thermal_3">severo</string>
     <string name="thermal_4">crítico</string>
 
-    <string name="btn_caps">Ver qué se puede hacer acá</string>
+    <string name="btn_caps">Ver qué se puede hacer en este equipo</string>
     <string name="cap_title">Qué se puede hacer en este equipo</string>
     <string name="cap_yes_header">Se puede:</string>
     <string name="cap_no_header">No disponible:</string>
@@ -180,7 +181,7 @@
     <string name="cap_game_full">Game Space: fps, escala y modo custom (cmd game)</string>
     <string name="cap_game_mode_only">Game Space: solo cambio de modo (sin fps/escala)</string>
     <string name="cap_game_interv_no">Game Space: fps y escala (--fps / --downscale): no soportado</string>
-    <string name="cap_game_full_no">Ajustes de fps/escala del juego (cmd game): no soportado; cambiá FPS y gráficos dentro del juego</string>
+    <string name="cap_game_full_no">Ajustes de fps/escala del juego (cmd game): no soportado; cambia FPS y gráficos dentro del juego</string>
     <string name="cap_game_custom">Game Space: modo custom para el juego elegido</string>
     <string name="cap_game_custom_no_game">Game Space: modo custom no disponible para este juego</string>
     <string name="cap_game_custom_no">Game Space: modo custom no soportado</string>
@@ -194,7 +195,7 @@
     <string name="cap_dnd">Modo No molestar (DND)</string>
     <string name="cap_dnd_no">Modo No molestar (DND): no soportado</string>
     <string name="cap_monitor">Monitor de FPS y frame pacing (atrace)</string>
-    <string name="cap_monitor_no">Monitor de FPS automático (atrace): no soportado; usá el contador del juego</string>
+    <string name="cap_monitor_no">Monitor de FPS automático (atrace): no soportado; usa el contador del juego</string>
     <string name="cap_thermal">Temperaturas y estado térmico</string>
     <string name="cap_thermal_no">Estado térmico: no soportado</string>
     <string name="cap_backup">Backup y restaurar ajustes</string>
@@ -203,4 +204,76 @@
     <string name="dev_cap_interv">fps + escala (--fps / --downscale)</string>
     <string name="dev_cap_match">Match content frame rate</string>
     <string name="dev_cap_dnd">DND (set_dnd)</string>
+
+    <!-- Wizard inicial y debloat -->
+    <string name="wiz_step">Paso %1$d de %2$d</string>
+    <string name="wiz_next">Siguiente</string>
+    <string name="wiz_back">Atrás</string>
+    <string name="wiz_start">Comenzar</string>
+    <string name="wiz_skip">Saltar guía</string>
+    <string name="wiz_intro_title">Bienvenido a WR Boost</string>
+    <string name="wiz_intro_body">WR Boost optimiza tu teléfono y Wild Rift sin root, usando Shizuku (permisos de ADB).\n\n• Sistema: refresco de pantalla, animaciones, escaneo Wi-Fi/Bluetooth, datos móviles, No molestar y extras del fabricante.\n• Wild Rift: perfiles Estable 60 / Fluido 90 / Máximo 120 con FPS y escalado de resolución.\n• Monitor y Análisis: mide FPS, GPU, temperaturas, RAM y swap, y recomienda ajustes con la última grabación.\n• Todo es reversible: guarda los valores originales y \"Restaurar todo\" los devuelve.\n\nPara aplicar cambios necesitas Shizuku activo y con permiso.</string>
+    <string name="wiz_debloat_title">Debloat: optimiza el teléfono</string>
+    <string name="wiz_debloat_body">¿Quieres hacer debloat? Deshabilitar apps prescindibles que vinieron instaladas (tiendas, servicios o apps que no usas) libera recursos y reduce procesos en segundo plano.\n\nSolo se muestran paquetes de una lista curada que están instalados en este equipo. Nada se desinstala: se deshabilita y se puede reactivar desde este paso o con \"Restaurar todo\".</string>
+    <string name="wiz_debloat_do">Elegir apps a deshabilitar</string>
+    <string name="wiz_caps_title">¿Qué es compatible con tu equipo?</string>
+    <string name="wiz_caps_body">WR Boost detecta qué opciones soporta realmente tu teléfono y marca como no disponibles las que no aplican.</string>
+    <string name="wiz_caps_wait">Conecta Shizuku y acepta el permiso para detectar las capacidades de tu equipo.</string>
+    <string name="wiz_caps_loading">Analizando tu equipo…</string>
+    <string name="wiz_done_title">¡Todo listo!</string>
+    <string name="wiz_done_body">Ya puedes optimizar Wild Rift y el teléfono desde las pestañas:\n\n• Juegos: elige el perfil y el escalado, y toca \"Aplicar ahora\".\n• Estado: mira qué está aplicado, cierra apps de fondo o activa No molestar.\n• Equipo: datos del dispositivo, capacidades y debloat.\n• Monitor y Análisis: graba una partida y recibe recomendaciones.\n\nPuedes repetir esta guía desde Equipo → \"Repetir guía\".</string>
+    <string name="wiz_done_go">Empezar a optimizar</string>
+    <string name="wiz_done_status">Ver estado</string>
+    <string name="wiz_reopen">Repetir guía</string>
+
+    <string name="wiz_shizuku_title">Shizuku no está conectado</string>
+    <string name="wiz_shizuku_body">Sin Shizuku no podrás aplicar la mayoría de las optimizaciones, el debloat ni el monitor. Solo podrás ver el estado y la información del equipo.\n\nPuedes continuar y conectarlo más tarde.</string>
+    <string name="wiz_shizuku_perm_body">Shizuku está conectado, pero la app no tiene permiso. Sin el permiso no podrás aplicar la mayoría de las optimizaciones, el debloat ni el monitor.\n\nAcepta el permiso que aparece en pantalla. Si no aparece, revisa que la Depuración inalámbrica (ADB) esté activa con la guía oficial.</string>
+    <string name="wiz_shizuku_not_installed">Shizuku no está instalado. ¿Quieres instalarlo desde Play Store?</string>
+    <string name="wiz_shizuku_installed_inactive">Shizuku está instalado, pero no está activo. Si la Depuración inalámbrica (ADB) no está activada, no podrás hacer mucho: actívala e inicia Shizuku siguiendo la guía oficial.</string>
+    <string name="wiz_link_install">Instalar Shizuku desde Play Store</string>
+    <string name="wiz_link_guide">Ver guía oficial para activar la Depuración inalámbrica</string>
+    <string name="wiz_continue_anyway">Continuar de todos modos</string>
+
+    <string name="skip_title">Saltar la guía</string>
+    <string name="skip_msg">La guía es esencial para el funcionamiento correcto de la app: te ayuda a revisar las capacidades de tu equipo, hacer el debloat y dejar todo listo paso a paso.\n\n¿Seguro que quieres saltarla?</string>
+    <string name="skip_continue">Completar la guía</string>
+    <string name="skip_confirm">Saltar de todos modos</string>
+
+    <string name="debloat_btn">Debloat (apps prescindibles)</string>
+    <string name="debloat_loading">Buscando apps prescindibles…</string>
+    <string name="debloat_title">Debloat (apps prescindibles)</string>
+    <string name="debloat_disable">Deshabilitar</string>
+    <string name="debloat_reactivate">Reactivar…</string>
+    <string name="debloat_reactivate_title">Reactivar apps deshabilitadas</string>
+    <string name="debloat_reactivate_ok">Reactivar</string>
+    <string name="debloat_none">No hay apps prescindibles de la lista en este equipo</string>
+    <string name="debloat_none_selected">No seleccionaste ninguna app</string>
+    <string name="debloat_done">%1$d apps deshabilitadas</string>
+    <string name="debloat_reactivated">%1$d apps reactivadas</string>
+    <string name="loading_debloat">Deshabilitando apps…</string>
+    <string name="loading_debloat_on">Reactivando apps…</string>
+
+    <string name="btn_full_reset">Reiniciar todo y repetir la guía</string>
+    <string name="reset_title">Reiniciar todo</string>
+    <string name="reset_msg">Se restaurarán los ajustes originales y se reactivarán las apps deshabilitadas por el debloat. También se borrarán las preferencias de la app y volverás al inicio de la guía.</string>
+    <string name="reset_msg_no_shizuku">Shizuku no está conectado. Para restaurar los cambios aplicados y el debloat primero conecta Shizuku; así no se pierden los respaldos.</string>
+    <string name="reset_confirm">Reiniciar</string>
+    <string name="loading_reset">Restaurando cambios y reiniciando…</string>
+    <string name="reset_fail">No se pudieron restaurar los cambios; no se reinició nada</string>
+
+    <!-- Actualizaciones desde GitHub Releases -->
+    <string name="btn_check_update">Buscar actualización</string>
+    <string name="dev_version">Versión instalada</string>
+    <string name="update_title">Nueva versión disponible</string>
+    <string name="update_msg">Hay una versión nueva (%1$s) disponible. Tienes instalada la %2$s.</string>
+    <string name="update_now">Descargar e instalar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_none">Ya tienes la última versión (%1$s)</string>
+    <string name="update_error">No se pudo comprobar si hay actualizaciones. Revisa la conexión a internet.</string>
+    <string name="update_download_fail">No se pudo descargar la actualización</string>
+    <string name="update_install_fail">No se pudo instalar la actualización</string>
+    <string name="update_installed">Actualización instalada</string>
+    <string name="update_permission_msg">Permite a WR Boost instalar apps desconocidas y vuelve a intentarlo</string>
+    <string name="loading_update">Descargando actualización…</string>
 </resources>

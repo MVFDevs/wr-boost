@@ -398,11 +398,14 @@ final class Cat {
         SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         StringBuilder cmd = new StringBuilder();
         Set<String> gamePkgs = new LinkedHashSet<>();
+        Set<String> pkgPkgs = new LinkedHashSet<>();
         for (Map.Entry<String, ?> e : prefs.getAll().entrySet()) {
             String k = e.getKey();
             if (!k.startsWith("bk:")) continue;
             String val = String.valueOf(e.getValue());
-            if (k.equals("bk:display:match")) {
+            if (k.startsWith("bk:pkg:")) {
+                pkgPkgs.add(k.substring("bk:pkg:".length()));
+            } else if (k.equals("bk:display:match")) {
                 if (!val.isEmpty() && !"null".equals(val)) {
                     cmd.append("cmd display set-match-content-frame-rate-pref ").append(val).append("; ");
                 }
@@ -438,10 +441,15 @@ final class Cat {
                 cmd.append("cmd game mode ").append(mode).append(' ').append(pkg).append("; ");
             }
         }
+        for (String pkg : pkgPkgs) {
+            if (!Debloat.esCritico(pkg)) cmd.append("pm enable --user 0 ").append(pkg).append("; ");
+        }
         if (cmd.length() == 0) return true;
         String out = Sh.shell(cmd.toString());
         if (out == null) return false;
-        prefs.edit().putBoolean("applied", false).apply();
+        SharedPreferences.Editor ed = prefs.edit().putBoolean("applied", false);
+        for (String pkg : pkgPkgs) ed.remove("bk:pkg:" + pkg);
+        ed.apply();
         return true;
     }
 }

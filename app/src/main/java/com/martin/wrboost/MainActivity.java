@@ -2,18 +2,29 @@ package com.martin.wrboost;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInstaller;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -21,6 +32,19 @@ import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -30,6 +54,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import rikka.shizuku.Shizuku;
 
@@ -37,6 +63,9 @@ public class MainActivity extends Activity {
     private static final int REQ_SHIZUKU = 4242;
     private static final int ST_OK = 0, ST_BAD = 1, ST_INFO = 2;
     private static final long MON_PERIOD_MS = 9000;
+    private static final int WIZ_STEPS = 4;
+    private static final String ACTION_INSTALL_RESULT = "com.martin.wrboost.action.INSTALL_RESULT";
+    private static final String UPDATE_API = "https://api.github.com/repos/MVFDevs/wr-boost/releases/latest";
 
     private static final int C_BG = 0xFF0E1116;
     private static final int C_CARD = 0xFF161B22;
@@ -63,9 +92,46 @@ public class MainActivity extends Activity {
     private final Set<String> presentIds = new HashSet<>();
 
     private TextView permView, tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis, presetTitle, gamesNote, monState, anInfo;
-    private LinearLayout statusPage, gamesPage, devicePage, monitorPage, analysisPage;
+    private LinearLayout mainContent, statusPage, gamesPage, devicePage, monitorPage, analysisPage;
+    private LinearLayout wizardBox;
+    private TextView wizPerm;
+    private int wizardStep = 0;
     private LinearLayout statusRowsBox, gamesBox, presetsBox, deviceBox, monBox, anRowsBox, anRecsBox;
-    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction, btnApplyNow, btnAnClose;
+    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction, btnApplyNow, btnAnClose, btnFullReset, btnCheckUpdate;
+    private boolean updateCheckBusy = false;
+    private String pendingUpdateUrl;
+
+    private static final class UpdateInfo {
+        final String tag, notes, apkUrl;
+
+        UpdateInfo(String tag, String notes, String apkUrl) {
+            this.tag = tag;
+            this.notes = notes;
+            this.apkUrl = apkUrl;
+        }
+    }
+
+    private final BroadcastReceiver installReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm != null) {
+                    try {
+                        confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(confirm);
+                    } catch (Throwable t) {
+                        Toast.makeText(MainActivity.this, R.string.update_install_fail, Toast.LENGTH_LONG).show();
+                    }
+                }
+            } else if (status == PackageInstaller.STATUS_SUCCESS) {
+                Toast.makeText(MainActivity.this, R.string.update_installed, Toast.LENGTH_LONG).show();
+            } else {
+                Toast.makeText(MainActivity.this, R.string.update_install_fail, Toast.LENGTH_LONG).show();
+            }
+        }
+    };
     private TextView applyHint;
     private final Map<String, View[]> anRows = new LinkedHashMap<>();
     private boolean analisisBusy = false;
@@ -110,16 +176,26 @@ public class MainActivity extends Activity {
         root.setPadding(pad, dp(28), pad, dp(28));
         scroll.addView(root);
 
-        root.addView(text(getString(R.string.title_app), C_TEXT, 22, true));
+        mainContent = page();
+        root.addView(mainContent);
+        LinearLayout headerRow = new LinearLayout(this);
+        headerRow.setOrientation(LinearLayout.HORIZONTAL);
+        headerRow.setGravity(Gravity.CENTER_VERTICAL);
+        headerRow.addView(iconView(R.drawable.wr_glyph, 19, 32));
+        TextView titleTv = text(getString(R.string.title_app), C_TEXT, 22, true);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        titleLp.setMargins(dp(8), 0, 0, 0);
+        headerRow.addView(titleTv, titleLp);
+        mainContent.addView(headerRow);
 
         TextView sub = text(getString(R.string.subtitle), C_MUTED, 13, false);
         sub.setPadding(0, dp(4), 0, dp(12));
-        root.addView(sub);
+        mainContent.addView(sub);
 
         permView = text("", C_MUTED, 12, false);
         permView.setLineSpacing(0, 1.15f);
         permView.setPadding(0, 0, 0, dp(12));
-        root.addView(permView);
+        mainContent.addView(permView);
 
         // Tabs
         LinearLayout tabBar = new LinearLayout(this);
@@ -137,7 +213,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tabBarLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         tabBarLp.setMargins(0, 0, 0, dp(12));
-        root.addView(tabBar, tabBarLp);
+        mainContent.addView(tabBar, tabBarLp);
 
         // Pages
         statusPage = page();
@@ -145,11 +221,11 @@ public class MainActivity extends Activity {
         devicePage = page();
         monitorPage = page();
         analysisPage = page();
-        root.addView(statusPage);
-        root.addView(gamesPage);
-        root.addView(devicePage);
-        root.addView(monitorPage);
-        root.addView(analysisPage);
+        mainContent.addView(statusPage);
+        mainContent.addView(gamesPage);
+        mainContent.addView(devicePage);
+        mainContent.addView(monitorPage);
+        mainContent.addView(analysisPage);
 
         // ---- Status page ----
         btnApply = button(getString(R.string.btn_reapply), true);
@@ -180,6 +256,7 @@ public class MainActivity extends Activity {
         statusPage.addView(statusRowsBox);
 
         // ---- Games page ----
+        gamesPage.addView(centeredLogo(84));
         gamesPage.addView(section(getString(R.string.section_games)));
         gamesBox = new LinearLayout(this);
         gamesBox.setOrientation(LinearLayout.VERTICAL);
@@ -258,8 +335,25 @@ public class MainActivity extends Activity {
         btnAnClose.setOnClickListener(v -> showBgDialog());
         analysisPage.addView(btnAnClose, lpBtn(dp(8)));
 
+        btnCheckUpdate = buttonSmall(getString(R.string.btn_check_update));
+        btnCheckUpdate.setOnClickListener(v -> checkUpdate(true));
+        LinearLayout.LayoutParams updLp = lpBtn(dp(8));
+        updLp.topMargin = dp(24);
+        mainContent.addView(btnCheckUpdate, updLp);
+
+        btnFullReset = button(getString(R.string.btn_full_reset), false);
+        btnFullReset.setOnClickListener(v -> confirmFullReset());
+        LinearLayout.LayoutParams resetLp = lpBtn(0);
+        resetLp.topMargin = dp(0);
+        mainContent.addView(btnFullReset, resetLp);
+
+        wizardBox = page();
+        wizardBox.setVisibility(View.GONE);
+        root.addView(wizardBox);
+
         setContentView(scroll);
-        showTab(0);
+        if (prefs.getBoolean("wizard_done", false)) showMain(0);
+        else startWizard();
 
         // Si el proceso murio mientras grababa, publicar el CSV pendiente en Descargas.
         runBg(() -> {
@@ -276,12 +370,25 @@ public class MainActivity extends Activity {
         Shizuku.addBinderReceivedListenerSticky(binderReceived);
         Shizuku.addBinderDeadListener(binderDead);
         Shizuku.addRequestPermissionResultListener(permResult);
+
+        IntentFilter installFilter = new IntentFilter(ACTION_INSTALL_RESULT);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(installReceiver, installFilter, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(installReceiver, installFilter);
+
+        handler.postDelayed(() -> {
+            if (!destroyed) checkUpdate(false);
+        }, 600);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         handler.post(ticker);
+        if (pendingUpdateUrl != null && Build.VERSION.SDK_INT >= 26 && getPackageManager().canRequestPackageInstalls()) {
+            String url = pendingUpdateUrl;
+            pendingUpdateUrl = null;
+            startUpdateDownload(url);
+        }
     }
 
     @Override
@@ -298,6 +405,9 @@ public class MainActivity extends Activity {
         Shizuku.removeBinderReceivedListener(binderReceived);
         Shizuku.removeBinderDeadListener(binderDead);
         Shizuku.removeRequestPermissionResultListener(permResult);
+        try {
+            unregisterReceiver(installReceiver);
+        } catch (Throwable ignored) {}
         executor.shutdownNow();
     }
 
@@ -351,6 +461,12 @@ public class MainActivity extends Activity {
             } catch (Throwable ignored) {}
             accionLoading = null;
         }
+    }
+
+    private void setPerm(TextView tv, boolean bind, boolean ready) {
+        if (tv == null) return;
+        tv.setText(ready ? R.string.shizuku_ok : (bind ? R.string.shizuku_perm : R.string.shizuku_off));
+        tv.setTextColor(ready ? C_MUTED : C_AMBER);
     }
 
     // ---------- helpers UI ----------
@@ -485,10 +601,7 @@ public class MainActivity extends Activity {
                 rebuildGames();
                 resetStatusRows();
                 tick();
-                if (p.shizuku && !prefs.getBoolean("caps_shown", false)) {
-                    prefs.edit().putBoolean("caps_shown", true).apply();
-                    showCapsDialog(false);
-                }
+                if (isWizardActive() && wizardStep == 2) renderWizard();
             });
         });
     }
@@ -561,8 +674,8 @@ public class MainActivity extends Activity {
         }
         lastReady = ready;
 
-        permView.setText(ready ? R.string.shizuku_ok : (bind ? R.string.shizuku_perm : R.string.shizuku_off));
-        permView.setTextColor(ready ? C_MUTED : C_AMBER);
+        setPerm(permView, bind, ready);
+        setPerm(wizPerm, bind, ready);
 
         if (dp != null && !evalBusy) {
             evalBusy = true;
@@ -1035,11 +1148,14 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, 0, 0, dp(4));
 
+        row.addView(iconView(R.drawable.wr_glyph, 21, 35));
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.addView(text(g.label, C_TEXT, 15, true));
         col.addView(text(g.pkg, C_MUTED, 12, false));
-        row.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        colLp.setMargins(dp(10), 0, 0, 0);
+        row.addView(col, colLp);
 
         int gp = prefs.getInt("preset:" + g.pkg, 60);
         TextView right = text(getString(Cat.presetNombreRes(gp)), sel ? C_ACCENT : C_MUTED, 12, true);
@@ -1191,19 +1307,22 @@ public class MainActivity extends Activity {
 
     // ---------- pagina equipo ----------
 
+    private String skinLabel(DeviceProfile p) {
+        switch (p.oem) {
+            case "OPLUS": return getString(R.string.skin_oplus);
+            case "XIAOMI": return getString(R.string.skin_xiaomi);
+            case "SAMSUNG": return getString(R.string.skin_samsung);
+            case "GOOGLE": return getString(R.string.skin_google);
+            default: return getString(R.string.skin_aosp);
+        }
+    }
+
     private void rebuildDevice() {
         deviceBox.removeAllViews();
         if (dp == null) return;
-        String skin;
-        switch (dp.oem) {
-            case "OPLUS": skin = getString(R.string.skin_oplus); break;
-            case "XIAOMI": skin = getString(R.string.skin_xiaomi); break;
-            case "SAMSUNG": skin = getString(R.string.skin_samsung); break;
-            case "GOOGLE": skin = getString(R.string.skin_google); break;
-            default: skin = getString(R.string.skin_aosp);
-        }
+        addInfoRow(getString(R.string.dev_version), versionInstalada());
         addInfoRow(getString(R.string.dev_model), dp.model);
-        addInfoRow(getString(R.string.dev_oem), skin + " \u00b7 " + dp.manufacturer);
+        addInfoRow(getString(R.string.dev_oem), skinLabel(dp) + " \u00b7 " + dp.manufacturer);
         addInfoRow(getString(R.string.dev_soc), dp.soc);
         addInfoRow(getString(R.string.dev_ram), getString(R.string.ram_format, dp.ramMb));
         addInfoRow(getString(R.string.dev_android), getString(R.string.android_format, dp.androidRel, dp.sdk));
@@ -1227,10 +1346,20 @@ public class MainActivity extends Activity {
 
         Button btnCaps = buttonSmall(getString(R.string.btn_caps));
         btnCaps.setOnClickListener(v -> showCapsDialog(true));
-        deviceBox.addView(btnCaps, lpBtn(dp(10)));
+        deviceBox.addView(btnCaps, lpBtn(dp(8)));
+        Button btnDebloat = buttonSmall(getString(R.string.debloat_btn));
+        btnDebloat.setOnClickListener(v -> showDebloatDialog());
+        deviceBox.addView(btnDebloat, lpBtn(dp(8)));
+        Button btnGuide = buttonSmall(getString(R.string.wiz_reopen));
+        btnGuide.setOnClickListener(v -> startWizard());
+        deviceBox.addView(btnGuide, lpBtn(dp(10)));
     }
 
     private void addInfoRow(String label, String value) {
+        addInfoRow(deviceBox, label, value);
+    }
+
+    private void addInfoRow(LinearLayout parent, String label, String value) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1243,7 +1372,7 @@ public class MainActivity extends Activity {
         TextView v = text(value, C_TEXT, 14, true);
         v.setGravity(Gravity.END);
         row.addView(v);
-        deviceBox.addView(row, lp);
+        parent.addView(row, lp);
     }
 
     // ---------- aplicar / restaurar ----------
@@ -1316,5 +1445,650 @@ public class MainActivity extends Activity {
                 tick();
             });
         });
+    }
+
+    // ---------- wizard inicial (solo la primera vez; se puede repetir desde Equipo) ----------
+
+    private boolean isWizardActive() {
+        return wizardBox != null && wizardBox.getVisibility() == View.VISIBLE;
+    }
+
+    private void showMain(int idx) {
+        mainContent.setVisibility(View.VISIBLE);
+        wizardBox.setVisibility(View.GONE);
+        showTab(idx);
+    }
+
+    private void startWizard() {
+        wizardStep = 0;
+        mainContent.setVisibility(View.GONE);
+        wizardBox.setVisibility(View.VISIBLE);
+        renderWizard();
+    }
+
+    private void finishWizard(int tabIdx) {
+        prefs.edit().putBoolean("wizard_done", true).apply();
+        showMain(tabIdx);
+    }
+
+    private Button buttonGhost(String label) {
+        Button b = button(label, true);
+        b.setBackground(bg(C_CARD_SEL, 10));
+        b.setTextColor(C_TEXT);
+        return b;
+    }
+
+    private ImageView iconView(int res, int widthDp, int heightDp) {
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(res);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        iv.setLayoutParams(new LinearLayout.LayoutParams(dp(widthDp), dp(heightDp)));
+        return iv;
+    }
+
+    private ImageView centeredLogo(int heightDp) {
+        ImageView iv = new ImageView(this);
+        iv.setImageResource(R.drawable.wr_logo);
+        iv.setAdjustViewBounds(true);
+        iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(heightDp));
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        lp.setMargins(0, dp(2), 0, dp(8));
+        iv.setLayoutParams(lp);
+        return iv;
+    }
+
+    private View wizTitle(String title) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(iconView(R.drawable.wr_glyph, 21, 35));
+        TextView tv = text(title, C_TEXT, 20, true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(dp(10), 0, 0, 0);
+        row.addView(tv, lp);
+        return row;
+    }
+
+    private LinearLayout wizardCol() {
+        LinearLayout col = page();
+        col.setBackground(bg(C_CARD, 12));
+        col.setPadding(dp(16), dp(16), dp(16), dp(16));
+        return col;
+    }
+
+    private TextView wizBody(String s) {
+        TextView tv = text(s, C_TEXT, 14, false);
+        tv.setLineSpacing(0, 1.2f);
+        tv.setPadding(0, dp(10), 0, dp(14));
+        return tv;
+    }
+
+    private void wizAddButton(LinearLayout col, String label, boolean primary, Runnable action) {
+        Button b = primary ? button(label, true) : buttonGhost(label);
+        b.setOnClickListener(v -> action.run());
+        col.addView(b, lpBtn(dp(8)));
+    }
+
+    private void renderWizard() {
+        wizardBox.removeAllViews();
+        TextView step = text(getString(R.string.wiz_step, wizardStep + 1, WIZ_STEPS), C_MUTED, 12, true);
+        step.setPadding(0, 0, 0, dp(6));
+        wizardBox.addView(step);
+        wizPerm = text("", C_MUTED, 12, false);
+        wizPerm.setLineSpacing(0, 1.15f);
+        wizPerm.setPadding(0, 0, 0, dp(10));
+        wizardBox.addView(wizPerm);
+        setPerm(wizPerm, Sh.binder(), Sh.ready());
+
+        if (wizardStep == 0) {
+            LinearLayout col = wizardCol();
+            wizardBox.addView(col);
+            col.addView(centeredLogo(92));
+            col.addView(wizTitle(getString(R.string.wiz_intro_title)));
+            col.addView(wizBody(getString(R.string.wiz_intro_body)));
+            wizAddButton(col, getString(R.string.wiz_start), true, this::wizStartClicked);
+            wizAddButton(col, getString(R.string.wiz_skip), false, this::confirmSkipWizard);
+        } else if (wizardStep == 1) {
+            LinearLayout col = wizardCol();
+            wizardBox.addView(col);
+            col.addView(wizTitle(getString(R.string.wiz_debloat_title)));
+            col.addView(wizBody(getString(R.string.wiz_debloat_body)));
+            wizAddButton(col, getString(R.string.wiz_debloat_do), true, this::showDebloatDialog);
+            wizAddButton(col, getString(R.string.wiz_next), false, () -> { wizardStep = 2; renderWizard(); });
+            wizAddButton(col, getString(R.string.wiz_back), false, () -> { wizardStep = 0; renderWizard(); });
+        } else if (wizardStep == 2) {
+            renderWizardCaps();
+        } else {
+            LinearLayout col = wizardCol();
+            wizardBox.addView(col);
+            col.addView(wizTitle(getString(R.string.wiz_done_title)));
+            col.addView(wizBody(getString(R.string.wiz_done_body)));
+            wizAddButton(col, getString(R.string.wiz_done_go), true, () -> finishWizard(1));
+            wizAddButton(col, getString(R.string.wiz_done_status), false, () -> finishWizard(0));
+            wizAddButton(col, getString(R.string.wiz_back), false, () -> { wizardStep = 2; renderWizard(); });
+        }
+    }
+
+    private void renderWizardCaps() {
+        LinearLayout col = wizardCol();
+        wizardBox.addView(col);
+        col.addView(wizTitle(getString(R.string.wiz_caps_title)));
+        col.addView(wizBody(getString(R.string.wiz_caps_body)));
+        if (!Sh.ready() || dp == null) {
+            TextView wait = text(getString(R.string.wiz_caps_wait), C_AMBER, 13, false);
+            wait.setLineSpacing(0, 1.15f);
+            wait.setPadding(0, 0, 0, dp(12));
+            col.addView(wait);
+        } else {
+            final DeviceProfile p = dp;
+            TextView summary = text(p.manufacturer + " " + p.model + " \u00b7 " + skinLabel(p) + "\n"
+                    + p.soc + " \u00b7 " + getString(R.string.ram_format, p.ramMb) + " \u00b7 "
+                    + getString(R.string.android_format, p.androidRel, p.sdk) + "\n"
+                    + getString(R.string.panel_format, p.panelMaxHz), C_MUTED, 13, false);
+            summary.setLineSpacing(0, 1.15f);
+            summary.setPadding(0, 0, 0, dp(8));
+            col.addView(summary);
+            final LinearLayout capsBox = page();
+            col.addView(capsBox);
+            capsBox.addView(text(getString(R.string.wiz_caps_loading), C_MUTED, 13, false));
+            final String fg = activeGame;
+            runBg(() -> {
+                final List<String> si = new ArrayList<>();
+                final List<String> no = new ArrayList<>();
+                Cat.capacidades(this, p, fg, si, no);
+                runOnUiThread(() -> {
+                    if (destroyed || !isWizardActive() || wizardStep != 2 || dp != p) return;
+                    capsBox.removeAllViews();
+                    capsBox.addView(section(getString(R.string.cap_yes_header)));
+                    for (String s : si) capsBox.addView(wizCapRow(true, s));
+                    if (!no.isEmpty()) {
+                        capsBox.addView(section(getString(R.string.cap_no_header)));
+                        for (String s : no) capsBox.addView(wizCapRow(false, s));
+                    }
+                });
+            });
+        }
+        wizAddButton(col, getString(R.string.wiz_next), true, () -> { wizardStep = 3; renderWizard(); });
+        wizAddButton(col, getString(R.string.wiz_back), false, () -> { wizardStep = 1; renderWizard(); });
+    }
+
+    private boolean isShizukuInstalled() {
+        try {
+            getPackageManager().getPackageInfo("moe.shizuku.privileged.api", 0);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void openUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+        } catch (Throwable t) {
+            Toast.makeText(this, R.string.toast_no_link, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openPlayStore(String pkg) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=" + pkg)));
+        } catch (Throwable t) {
+            openUrl("https://play.google.com/store/apps/details?id=" + pkg);
+        }
+    }
+
+    // Al comenzar la guia, avisa si Shizuku no esta listo y ofrece instalar o ver la guia oficial.
+    private void wizStartClicked() {
+        if (Sh.ready()) {
+            wizardStep = 1;
+            renderWizard();
+            return;
+        }
+        final boolean installed = isShizukuInstalled();
+        final boolean hasBinder = Sh.binder();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(8), dp(24), dp(4));
+        String msg;
+        if (!installed) {
+            msg = getString(R.string.wiz_shizuku_body) + "\n\n" + getString(R.string.wiz_shizuku_not_installed);
+        } else if (hasBinder) {
+            msg = getString(R.string.wiz_shizuku_perm_body);
+        } else {
+            msg = getString(R.string.wiz_shizuku_body) + "\n\n" + getString(R.string.wiz_shizuku_installed_inactive);
+        }
+        TextView body = text(msg, C_TEXT, 14, false);
+        body.setLineSpacing(0, 1.15f);
+        box.addView(body);
+        TextView link = text(getString(installed ? R.string.wiz_link_guide : R.string.wiz_link_install), C_ACCENT, 14, true);
+        link.setPaintFlags(link.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        link.setPadding(0, dp(14), 0, dp(4));
+        link.setOnClickListener(v -> {
+            if (installed) openUrl("https://shizuku.rikka.app/guide/setup/#start-via-wireless-debugging");
+            else openPlayStore("moe.shizuku.privileged.api");
+        });
+        box.addView(link);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.wiz_shizuku_title)
+                .setView(box)
+                .setPositiveButton(R.string.wiz_continue_anyway, (d, w) -> {
+                    wizardStep = 1;
+                    renderWizard();
+                })
+                .setNegativeButton(R.string.dlg_cancel, null)
+                .show();
+    }
+
+    private void confirmSkipWizard() {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.skip_title)
+                .setMessage(R.string.skip_msg)
+                .setPositiveButton(R.string.skip_continue, null)
+                .setNegativeButton(R.string.skip_confirm, (d, w) -> finishWizard(0))
+                .show();
+    }
+
+    private View wizCapRow(boolean ok, String label) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(4), 0, dp(4));
+        TextView icon = text(ok ? "\u2713" : "\u2717", ok ? C_GREEN : C_MUTED, 15, true);
+        icon.setWidth(dp(24));
+        row.addView(icon);
+        row.addView(text(label, C_TEXT, 14, false),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
+    }
+
+    // ---------- debloat (lista curada, reversible) ----------
+
+    private void showDebloatDialog() {
+        if (!Sh.ready() || dp == null) {
+            Toast.makeText(this, R.string.toast_apply_fail, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final AlertDialog loading = buildLoadingDialog(getString(R.string.debloat_loading));
+        loading.show();
+        final DeviceProfile fdp = dp;
+        runBg(() -> {
+            final List<Debloat.Item> items = Debloat.listar(fdp);
+            runOnUiThread(() -> {
+                try {
+                    loading.dismiss();
+                } catch (Throwable ignored) {}
+                if (destroyed) return;
+                List<Debloat.Item> on = new ArrayList<>(), off = new ArrayList<>();
+                for (Debloat.Item it : items) {
+                    if (it.habilitado) on.add(it);
+                    else off.add(it);
+                }
+                if (on.isEmpty() && off.isEmpty()) {
+                    Toast.makeText(this, R.string.debloat_none, Toast.LENGTH_SHORT).show();
+                } else if (on.isEmpty()) {
+                    showReenableDialog(off);
+                } else {
+                    showDisableDialog(on, off);
+                }
+            });
+        });
+    }
+
+    private CharSequence[] debloatLabels(List<Debloat.Item> items) {
+        CharSequence[] labels = new CharSequence[items.size()];
+        for (int i = 0; i < items.size(); i++) labels[i] = items.get(i).label + "\n" + items.get(i).pkg;
+        return labels;
+    }
+
+    private void showDisableDialog(List<Debloat.Item> on, List<Debloat.Item> off) {
+        final boolean[] checked = new boolean[on.size()];
+        AlertDialog.Builder b = new AlertDialog.Builder(this)
+                .setTitle(R.string.debloat_title)
+                .setMultiChoiceItems(debloatLabels(on), checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.debloat_disable, (d, w) -> {
+                    List<String> pkgs = new ArrayList<>();
+                    for (int i = 0; i < on.size(); i++) if (checked[i]) pkgs.add(on.get(i).pkg);
+                    if (pkgs.isEmpty()) {
+                        Toast.makeText(this, R.string.debloat_none_selected, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    runDebloat(pkgs, false);
+                })
+                .setNegativeButton(R.string.dlg_cancel, null);
+        if (!off.isEmpty()) {
+            final List<Debloat.Item> foff = off;
+            b.setNeutralButton(R.string.debloat_reactivate, (d, w) -> showReenableDialog(foff));
+        }
+        b.show();
+    }
+
+    private void showReenableDialog(List<Debloat.Item> off) {
+        final boolean[] checked = new boolean[off.size()];
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.debloat_reactivate_title)
+                .setMultiChoiceItems(debloatLabels(off), checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.debloat_reactivate_ok, (d, w) -> {
+                    List<String> pkgs = new ArrayList<>();
+                    for (int i = 0; i < off.size(); i++) if (checked[i]) pkgs.add(off.get(i).pkg);
+                    if (pkgs.isEmpty()) {
+                        Toast.makeText(this, R.string.debloat_none_selected, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    runDebloat(pkgs, true);
+                })
+                .setNegativeButton(R.string.dlg_cancel, null)
+                .show();
+    }
+
+    private void runDebloat(List<String> pkgs, boolean habilitar) {
+        beginActionLoading(getString(habilitar ? R.string.loading_debloat_on : R.string.loading_debloat));
+        runBg(() -> {
+            final int n = habilitar ? Debloat.habilitar(this, pkgs) : Debloat.deshabilitar(this, pkgs);
+            final String msg = getString(habilitar ? R.string.debloat_reactivated : R.string.debloat_done, n);
+            runOnUiThread(() -> {
+                if (destroyed) return;
+                endActionLoading();
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                if (isWizardActive() && wizardStep == 1) renderWizard();
+                tick();
+            });
+        });
+    }
+
+    // ---------- reiniciar todo (restaurar cambios + borrar preferencias + wizard de cero) ----------
+
+    private boolean tieneBackups() {
+        for (String k : prefs.getAll().keySet()) {
+            if (k.startsWith("bk:")) return true;
+        }
+        return false;
+    }
+
+    private void confirmFullReset() {
+        final boolean restore = tieneBackups();
+        if (restore && !Sh.ready()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.reset_title)
+                    .setMessage(R.string.reset_msg_no_shizuku)
+                    .setPositiveButton(R.string.cap_ok, null)
+                    .show();
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.reset_title)
+                .setMessage(R.string.reset_msg)
+                .setPositiveButton(R.string.reset_confirm, (d, w) -> doFullReset(restore))
+                .setNegativeButton(R.string.dlg_cancel, null)
+                .show();
+    }
+
+    private void doFullReset(boolean restore) {
+        btnFullReset.setEnabled(false);
+        if (MonitorService.recording) {
+            stopService(new Intent(this, MonitorService.class));
+            MonitorService.recording = false;
+        }
+        beginActionLoading(getString(R.string.loading_reset));
+        runBg(() -> {
+            final boolean ok = !restore || Cat.restaurar(this);
+            if (!ok) {
+                runOnUiThread(() -> {
+                    if (destroyed) return;
+                    endActionLoading();
+                    btnFullReset.setEnabled(true);
+                    Toast.makeText(this, R.string.reset_fail, Toast.LENGTH_LONG).show();
+                    tick();
+                });
+                return;
+            }
+            deleteFile("last_monitor.csv");
+            deleteFile("monitor_pending.csv");
+            prefs.edit().clear().apply();
+            runOnUiThread(() -> {
+                if (destroyed) return;
+                endActionLoading();
+                btnFullReset.setEnabled(true);
+                resetUiState();
+                startWizard();
+                if (Sh.ready()) loadProfile();
+            });
+        });
+    }
+
+    private void resetUiState() {
+        activeGame = "";
+        activePreset = 60;
+        escalaActiva = 0.70f;
+        games = new ArrayList<>();
+        dp = null;
+        lastMuestra = null;
+        lastRendered = null;
+        lastSampleAt = 0;
+        monAvisoAnalisis = false;
+        wasRecording = false;
+        dndOn = false;
+        anAccionTipo = null;
+        MonitorService.lastMuestra = null;
+        MonitorService.lastSavedPath = null;
+        MonitorService.sampleCount = 0;
+        resetStatusRows();
+        for (Map.Entry<String, View[]> e : monRows.entrySet()) {
+            setCheckRow(e.getValue(), ST_INFO, getString(R.string.none_dash));
+        }
+        anInfo.setText(R.string.an_none);
+        anRowsBox.removeAllViews();
+        anRows.clear();
+        anRecsBox.removeAllViews();
+        btnAnAction.setVisibility(View.GONE);
+        btnAnClose.setVisibility(View.GONE);
+        gamesBox.removeAllViews();
+        presetsBox.removeAllViews();
+        deviceBox.removeAllViews();
+        updateMonState();
+    }
+
+    // ---------- actualizaciones desde GitHub Releases ----------
+
+    private String versionInstalada() {
+        try {
+            String v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return v == null ? "" : v;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static int[] parseVersion(String v) {
+        int[] out = new int[3];
+        if (v == null) return out;
+        Matcher m = Pattern.compile("(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?").matcher(v);
+        if (!m.find()) return out;
+        for (int i = 0; i < 3; i++) {
+            String g = m.group(i + 1);
+            try {
+                out[i] = g == null ? 0 : Integer.parseInt(g);
+            } catch (Throwable ignored) {}
+        }
+        return out;
+    }
+
+    private static boolean esVersionMasNueva(String remota, String actual) {
+        int[] a = parseVersion(remota), b = parseVersion(actual);
+        for (int i = 0; i < 3; i++) {
+            if (a[i] != b[i]) return a[i] > b[i];
+        }
+        return false;
+    }
+
+    private UpdateInfo fetchLatestRelease() {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(UPDATE_API).openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(15000);
+            conn.setRequestProperty("Accept", "application/vnd.github+json");
+            conn.setRequestProperty("User-Agent", "WRBoost");
+            if (conn.getResponseCode() != 200) return null;
+            StringBuilder sb = new StringBuilder();
+            try (BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+            }
+            JSONObject o = new JSONObject(sb.toString());
+            String tag = o.optString("tag_name", "");
+            String notes = o.optString("body", "");
+            String apkUrl = null;
+            JSONArray assets = o.optJSONArray("assets");
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.getJSONObject(i);
+                    String name = a.optString("name", "");
+                    if (name.toLowerCase(Locale.US).endsWith(".apk")) {
+                        apkUrl = a.optString("browser_download_url", "");
+                        break;
+                    }
+                }
+            }
+            if (tag.isEmpty() || apkUrl == null || apkUrl.isEmpty()) return null;
+            return new UpdateInfo(tag, notes, apkUrl);
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    // manual=true muestra siempre el resultado; automatico solo avisa una vez por version nueva.
+    private void checkUpdate(boolean manual) {
+        if (updateCheckBusy) return;
+        updateCheckBusy = true;
+        if (manual && btnCheckUpdate != null) btnCheckUpdate.setEnabled(false);
+        final String actual = versionInstalada();
+        new Thread(() -> {
+            final UpdateInfo info = fetchLatestRelease();
+            runOnUiThread(() -> {
+                updateCheckBusy = false;
+                if (btnCheckUpdate != null) btnCheckUpdate.setEnabled(true);
+                if (destroyed) return;
+                if (info == null) {
+                    if (manual) Toast.makeText(this, R.string.update_error, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (!esVersionMasNueva(info.tag, actual)) {
+                    if (manual) Toast.makeText(this, getString(R.string.update_none, actual), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (!manual && info.tag.equals(prefs.getString("last_update_notified", ""))) return;
+                prefs.edit().putString("last_update_notified", info.tag).apply();
+                showUpdateDialog(info, actual);
+            });
+        }, "wrboost-update-check").start();
+    }
+
+    private void showUpdateDialog(final UpdateInfo info, String actual) {
+        String notes = info.notes == null ? "" : info.notes.trim();
+        String msg = getString(R.string.update_msg, info.tag, actual) + (notes.isEmpty() ? "" : "\n\n" + notes);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.update_title)
+                .setMessage(msg)
+                .setPositiveButton(R.string.update_now, (d, w) -> downloadAndInstall(info.apkUrl))
+                .setNegativeButton(R.string.update_later, null)
+                .show();
+    }
+
+    private void downloadAndInstall(String apkUrl) {
+        if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+            pendingUpdateUrl = apkUrl;
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                Toast.makeText(this, R.string.update_permission_msg, Toast.LENGTH_LONG).show();
+            } catch (Throwable t) {
+                Toast.makeText(this, R.string.update_error, Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        startUpdateDownload(apkUrl);
+    }
+
+    private void startUpdateDownload(String apkUrl) {
+        beginActionLoading(getString(R.string.loading_update));
+        new Thread(() -> {
+            final File out = new File(getCacheDir(), "wrboost_update.apk");
+            final boolean ok = downloadApk(apkUrl, out);
+            runOnUiThread(() -> {
+                if (destroyed) return;
+                endActionLoading();
+                if (!ok) {
+                    Toast.makeText(this, R.string.update_download_fail, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                try {
+                    installApk(out);
+                } catch (Throwable t) {
+                    Toast.makeText(this, R.string.update_install_fail, Toast.LENGTH_LONG).show();
+                }
+            });
+        }, "wrboost-update-download").start();
+    }
+
+    private boolean downloadApk(String urlStr, File out) {
+        if (urlStr == null || !urlStr.startsWith("https://")) return false;
+        HttpURLConnection conn = null;
+        try {
+            URL url = new URL(urlStr);
+            for (int redirects = 0; redirects < 5; redirects++) {
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setInstanceFollowRedirects(false);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+                conn.setRequestProperty("User-Agent", "WRBoost");
+                int code = conn.getResponseCode();
+                if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                    String loc = conn.getHeaderField("Location");
+                    conn.disconnect();
+                    if (loc == null) return false;
+                    url = new URL(url, loc);
+                    continue;
+                }
+                if (code != 200) return false;
+                try (InputStream in = conn.getInputStream(); FileOutputStream fos = new FileOutputStream(out)) {
+                    byte[] buf = new byte[8192];
+                    int r;
+                    while ((r = in.read(buf)) > 0) fos.write(buf, 0, r);
+                }
+                return out.length() > 0;
+            }
+            return false;
+        } catch (Throwable t) {
+            return false;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    private void installApk(File apk) throws Exception {
+        PackageInstaller installer = getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setSize(apk.length());
+        int sessionId = installer.createSession(params);
+        PackageInstaller.Session session = installer.openSession(sessionId);
+        try {
+            try (InputStream in = new FileInputStream(apk);
+                 OutputStream out = session.openWrite("wrboost.apk", 0, apk.length())) {
+                byte[] buf = new byte[8192];
+                int r;
+                while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+                session.fsync(out);
+            }
+        } finally {
+            session.close();
+        }
+        Intent intent = new Intent(ACTION_INSTALL_RESULT).setPackage(getPackageName());
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
+        PendingIntent pi = PendingIntent.getBroadcast(this, sessionId, intent, flags);
+        session.commit(pi.getIntentSender());
     }
 }
