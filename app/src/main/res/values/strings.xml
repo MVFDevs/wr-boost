@@ -2,7 +2,26 @@
 <resources>
     <string name="app_name">WR Boost</string>
     <string name="title_app">WR Boost · Optimizador</string>
-    <string name="subtitle">Estado en vivo (se actualiza cada 2 segundos)</string>
+    <string name="subtitle">Perfiles y diagnóstico para Wild Rift</string>
+    <string name="btn_apply_changes">Aplicar cambios</string>
+    <string name="profile_applied">Perfil aplicado</string>
+    <string name="profile_pending">Cambios sin aplicar</string>
+    <string name="profile_no_game">Sin juego seleccionado</string>
+    <string name="section_tools">HERRAMIENTAS</string>
+    <string name="section_maintenance">MANTENIMIENTO</string>
+    <string name="tool_caps_sub">Capacidades reales de este equipo</string>
+    <string name="tool_debloat_sub">Deshabilita apps prescindibles</string>
+    <string name="tool_guide_sub">Volver al asistente paso a paso</string>
+    <string name="tool_update_sub">Comprobar GitHub Releases</string>
+    <string name="tool_diag_sub">Últimos resultados y errores</string>
+    <string name="tool_about_sub">Versión, enlaces y licencias</string>
+    <string name="tool_reset_sub">Restaura los ajustes y borra las preferencias</string>
+    <string name="dev_auto_update">Aviso automático de actualizaciones</string>
+    <string name="dev_auto_update_sub">Avisar al abrir si hay una versión nueva</string>
+    <string name="toggle_on">Activado</string>
+    <string name="toggle_off">Desactivado</string>
+    <string name="equipo_need_shizuku">Conecta Shizuku para ver los datos y las capacidades de este equipo.</string>
+    <string name="an_go_monitor">Ir a Monitor</string>
     <string name="tab_status">Estado</string>
     <string name="tab_games">Juegos</string>
     <string name="tab_device">Equipo</string>
@@ -303,6 +322,4 @@
     <string name="about_link_licenses">Licencias de terceros</string>
     <string name="about_licenses_title">Licencias de terceros</string>
     <string name="about_licenses_body">Shizuku © RikkaApps (https://github.com/RikkaApps/Shizuku) · Apache License 2.0\n\nEl instalador incluye el APK oficial de Shizuku v13.6.0 sin modificar ni re-firmar, con su licencia Apache 2.0:</string>
-    <string name="update_auto_on">Aviso automático de actualizaciones: activado</string>
-    <string name="update_auto_off">Aviso automático de actualizaciones: desactivado</string>
 </resources>

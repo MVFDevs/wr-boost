@@ -3,6 +3,18 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-27
+
+### Changed
+- **Renovación visual**: paleta oscura con acento cian de la marca (`#4AC5F2`), superficies con borde sutil, botones primarios/tonales/peligro con ripple y estados pressed, pestañas segmentadas con indicador cian, iconos vectoriales propios para estados (check/cross/punto) y chevron, tipografía y espaciado unificados, y contenido centrado con ancho máximo en pantallas grandes. Se agregan insets de barras del sistema (targetSdk 36 edge-to-edge) para que el contenido no quede bajo la barra de estado.
+- **Inicio (Estado)**: tarjeta de perfil con preset/juego actual y estado (*Perfil aplicado* / *Cambios sin aplicar*); el botón principal ahora dice **Aplicar cambios** cuando el perfil aún no se aplicó y **Re-aplicar perfil** cuando ya está aplicado. *Restaurar todo* solo aparece si hay backups o perfil aplicado.
+- **Equipo**: opciones agrupadas en tarjetas de lista con subtítulos y chevron: datos del equipo, **Herramientas** (capacidades, debloat, repetir guía) y **Mantenimiento** (buscar actualización, aviso automático como fila con estado Activado/Desactivado, registro de diagnóstico, Acerca de) + acción destructiva separada. *Buscar actualización* y *Reiniciar todo* salen del pie global y pasan a Equipo; sin Shizuku, Equipo explica qué falta en lugar de quedar vacío.
+- **Juegos**: tarjetas de preset seleccionables con indicador, aviso de cambios pendientes como banner ámbar y *Aplicar ahora* solo cuando hay cambios pendientes.
+- **Análisis**: estado vacío como tarjeta con botón **Ir a Monitor** y secciones de recomendaciones ocultas si no hay grabación.
+- **Monitor/Estado/Análisis**: filas en tarjetas con iconos de estado (check/close/punto neutro) en lugar de glifos de texto; estados informativos en gris en vez de ámbar.
+- **Wizard**: tarjetas y botones con el mismo estilo; filas de capacidades con iconos vectoriales.
+- Textos ES/EN nuevos para las secciones, estados y etiquetas; subtítulo "Perfiles y diagnóstico para Wild Rift".
+
 ## [0.4.1] - 2026-12-27
 
 ### Added

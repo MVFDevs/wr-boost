@@ -13,10 +13,13 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -27,6 +30,7 @@ import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -76,15 +80,23 @@ public class MainActivity extends Activity {
     private static final String EXTRA_INSTALL_KIND = "install_kind";
     private static final String KIND_UPDATE = "update", KIND_SHIZUKU = "shizuku";
 
-    private static final int C_BG = 0xFF0E1116;
-    private static final int C_CARD = 0xFF161B22;
-    private static final int C_CARD_SEL = 0xFF1F2A3A;
-    private static final int C_TEXT = 0xFFE6EDF3;
-    private static final int C_MUTED = 0xFF8B949E;
-    private static final int C_GREEN = 0xFF3FB950;
-    private static final int C_RED = 0xFFF85149;
-    private static final int C_AMBER = 0xFFD29922;
-    private static final int C_ACCENT = 0xFF2F81F7;
+    private static final int C_BG = 0xFF0B1015;
+    private static final int C_CARD = 0xFF121A22;
+    private static final int C_CARD_2 = 0xFF1A2530;
+    private static final int C_CARD_SEL = 0xFF12303E;
+    private static final int C_OUTLINE = 0xFF243240;
+    private static final int C_OUTLINE_SEL = 0xFF2A607A;
+    private static final int C_TEXT = 0xFFECF2F8;
+    private static final int C_TEXT_2 = 0xFFB3C2D1;
+    private static final int C_MUTED = 0xFF8FA1B3;
+    private static final int C_GREEN = 0xFF56D364;
+    private static final int C_RED = 0xFFFF7B72;
+    private static final int C_RED_OUTLINE = 0xFF6B2F2D;
+    private static final int C_AMBER = 0xFFE8A33D;
+    private static final int C_AMBER_BG = 0xFF2A2114;
+    private static final int C_AMBER_OUTLINE = 0xFF5A421C;
+    private static final int C_ACCENT = 0xFF4AC5F2;
+    private static final int C_ON_ACCENT = 0xFF042330;
 
     private SharedPreferences prefs;
     private DeviceProfile dp;
@@ -103,12 +115,14 @@ public class MainActivity extends Activity {
     private final Set<String> presentIds = new HashSet<>();
 
     private TextView permView, tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis, presetTitle, gamesNote, monState, anInfo;
+    private TextView profileTitle, profileState, anRecsTitle;
     private LinearLayout mainContent, statusPage, gamesPage, devicePage, monitorPage, analysisPage;
     private LinearLayout wizardBox;
     private TextView wizPerm;
     private int wizardStep = 0;
-    private LinearLayout statusRowsBox, gamesBox, presetsBox, deviceBox, monBox, anRowsBox, anRecsBox;
-    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction, btnApplyNow, btnAnClose, btnFullReset, btnCheckUpdate;
+    private LinearLayout statusRowsBox, gamesBox, presetsBox, deviceBox, monBox, anRowsBox, anRecsBox, anEmptyBox, anDataBox;
+    private Button btnApply, btnRestore, btnBg, btnDnd, btnMon, btnAnAction, btnApplyNow, btnAnClose, btnAnGoMonitor;
+    private View btnFullReset, btnCheckUpdate;
     private boolean updateCheckBusy = false;
 
     private static final class UpdateInfo {
@@ -205,9 +219,27 @@ public class MainActivity extends Activity {
         scroll.setBackgroundColor(C_BG);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        root.setPadding(pad, dp(28), pad, dp(28));
-        scroll.addView(root);
+        final int pad = dp(18);
+        root.setPadding(pad, dp(18), pad, dp(36));
+        int contentW = Math.min(getResources().getDisplayMetrics().widthPixels, dp(820));
+        ScrollView.LayoutParams rootLp = new ScrollView.LayoutParams(contentW, ScrollView.LayoutParams.WRAP_CONTENT);
+        rootLp.gravity = Gravity.CENTER_HORIZONTAL;
+        scroll.addView(root, rootLp);
+        scroll.setClipToPadding(true);
+        // targetSdk 36 dibuja borde a borde: separar el scroll de las barras del sistema.
+        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
+            int top, bottom, left, right;
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets bars = insets.getInsets(
+                        WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                top = bars.top; bottom = bars.bottom; left = bars.left; right = bars.right;
+            } else {
+                top = insets.getSystemWindowInsetTop(); bottom = insets.getSystemWindowInsetBottom();
+                left = insets.getSystemWindowInsetLeft(); right = insets.getSystemWindowInsetRight();
+            }
+            scroll.setPadding(left, top + dp(4), right, bottom);
+            return insets;
+        });
 
         mainContent = page();
         root.addView(mainContent);
@@ -215,9 +247,9 @@ public class MainActivity extends Activity {
         headerRow.setOrientation(LinearLayout.HORIZONTAL);
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
         headerRow.addView(iconView(R.drawable.wrboost_glyph, 30, 30));
-        TextView titleTv = text(getString(R.string.title_app), C_TEXT, 22, true);
+        TextView titleTv = text(getString(R.string.title_app), C_TEXT, 21, true);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        titleLp.setMargins(dp(8), 0, 0, 0);
+        titleLp.setMargins(dp(10), 0, 0, 0);
         headerRow.addView(titleTv, titleLp);
         mainContent.addView(headerRow);
 
@@ -227,12 +259,18 @@ public class MainActivity extends Activity {
 
         permView = text("", C_MUTED, 12, false);
         permView.setLineSpacing(0, 1.15f);
-        permView.setPadding(0, 0, 0, dp(12));
-        mainContent.addView(permView);
+        permView.setPadding(dp(12), dp(9), dp(12), dp(9));
+        permView.setBackground(shapeBg(C_CARD, C_OUTLINE, 10));
+        LinearLayout.LayoutParams permLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        permLp.setMargins(0, 0, 0, dp(14));
+        mainContent.addView(permView, permLp);
 
         // Tabs
         LinearLayout tabBar = new LinearLayout(this);
         tabBar.setOrientation(LinearLayout.HORIZONTAL);
+        tabBar.setBackground(shapeBg(C_CARD, C_OUTLINE, 14));
+        tabBar.setPadding(dp(4), dp(4), dp(4), dp(4));
         tabStatus = tabView(R.string.tab_status, 0);
         tabGames = tabView(R.string.tab_games, 1);
         tabDevice = tabView(R.string.tab_device, 2);
@@ -245,7 +283,7 @@ public class MainActivity extends Activity {
         tabBar.addView(tabAnalysis);
         LinearLayout.LayoutParams tabBarLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tabBarLp.setMargins(0, 0, 0, dp(12));
+        tabBarLp.setMargins(0, 0, 0, dp(14));
         mainContent.addView(tabBar, tabBarLp);
 
         // Pages
@@ -261,15 +299,23 @@ public class MainActivity extends Activity {
         mainContent.addView(analysisPage);
 
         // ---- Status page ----
-        btnApply = button(getString(R.string.btn_reapply), true);
+        LinearLayout profileCard = groupCard();
+        profileCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+        profileTitle = text("", C_TEXT, 16, true);
+        profileCard.addView(profileTitle);
+        profileState = text("", C_MUTED, 12, true);
+        profileState.setPadding(0, dp(3), 0, dp(12));
+        profileCard.addView(profileState);
+        btnApply = button(getString(R.string.btn_apply_changes), true);
         btnApply.setOnClickListener(v -> confirmApply());
-        statusPage.addView(btnApply, lpBtn(dp(8)));
+        profileCard.addView(btnApply, lpBtn(0));
+        statusPage.addView(profileCard, lpBtn(dp(10)));
 
         LinearLayout utilRow = new LinearLayout(this);
         utilRow.setOrientation(LinearLayout.HORIZONTAL);
-        btnBg = buttonSmall(getString(R.string.btn_bg_apps));
+        btnBg = buttonTonal(getString(R.string.btn_bg_apps));
         btnBg.setOnClickListener(v -> showBgDialog());
-        btnDnd = buttonSmall(getString(R.string.btn_dnd_on));
+        btnDnd = buttonTonal(getString(R.string.btn_dnd_on));
         btnDnd.setOnClickListener(v -> toggleDnd());
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         half.setMargins(0, 0, dp(4), 0);
@@ -277,19 +323,20 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         half2.setMargins(dp(4), 0, 0, 0);
         utilRow.addView(btnDnd, half2);
-        statusPage.addView(utilRow, lpBtn(dp(8)));
+        statusPage.addView(utilRow, lpBtn(dp(10)));
 
-        btnRestore = button(getString(R.string.btn_restore), false);
+        btnRestore = buttonDanger(getString(R.string.btn_restore));
         btnRestore.setOnClickListener(v -> confirmRestore());
-        statusPage.addView(btnRestore, lpBtn(dp(16)));
+        statusPage.addView(btnRestore, lpBtn(dp(4)));
 
         statusPage.addView(section(getString(R.string.section_status)));
         statusRowsBox = new LinearLayout(this);
         statusRowsBox.setOrientation(LinearLayout.VERTICAL);
         statusPage.addView(statusRowsBox);
+        resetStatusRows();
 
         // ---- Games page ----
-        gamesPage.addView(centeredLogo(84));
+        gamesPage.addView(centeredLogo(68));
         gamesPage.addView(section(getString(R.string.section_games)));
         gamesBox = new LinearLayout(this);
         gamesBox.setOrientation(LinearLayout.VERTICAL);
@@ -307,13 +354,18 @@ public class MainActivity extends Activity {
         gamesPage.addView(gamesNote);
 
         applyHint = text("", C_AMBER, 13, true);
-        applyHint.setPadding(0, dp(12), 0, dp(6));
+        applyHint.setLineSpacing(0, 1.15f);
         applyHint.setVisibility(View.GONE);
-        gamesPage.addView(applyHint);
+        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hintLp.topMargin = dp(12);
+        gamesPage.addView(applyHint, hintLp);
         btnApplyNow = button(getString(R.string.btn_apply_now), true);
         btnApplyNow.setVisibility(View.GONE);
         btnApplyNow.setOnClickListener(v -> doApply());
-        gamesPage.addView(btnApplyNow, lpBtn(dp(6)));
+        LinearLayout.LayoutParams applyLp = lpBtn(dp(6));
+        applyLp.topMargin = dp(10);
+        gamesPage.addView(btnApplyNow, applyLp);
 
         // ---- Device page ----
         devicePage.addView(section(getString(R.string.section_device)));
@@ -344,47 +396,51 @@ public class MainActivity extends Activity {
 
         // ---- Analysis page ----
         analysisPage.addView(section(getString(R.string.section_analysis)));
+        anEmptyBox = groupCard();
+        anEmptyBox.setPadding(dp(16), dp(16), dp(16), dp(14));
+        TextView anEmptyMsg = text(getString(R.string.an_none), C_MUTED, 13, false);
+        anEmptyMsg.setLineSpacing(0, 1.2f);
+        anEmptyBox.addView(anEmptyMsg);
+        btnAnGoMonitor = buttonTonal(getString(R.string.an_go_monitor));
+        btnAnGoMonitor.setOnClickListener(v -> showTab(3));
+        LinearLayout.LayoutParams goLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        goLp.topMargin = dp(12);
+        anEmptyBox.addView(btnAnGoMonitor, goLp);
+        analysisPage.addView(anEmptyBox);
+
+        anDataBox = page();
+        anDataBox.setVisibility(View.GONE);
+        analysisPage.addView(anDataBox);
         anInfo = text(getString(R.string.an_none), C_MUTED, 13, false);
         anInfo.setLineSpacing(0, 1.15f);
-        anInfo.setPadding(0, 0, 0, dp(10));
-        analysisPage.addView(anInfo);
+        anInfo.setPadding(0, dp(2), 0, dp(10));
+        anDataBox.addView(anInfo);
         anRowsBox = new LinearLayout(this);
         anRowsBox.setOrientation(LinearLayout.VERTICAL);
-        analysisPage.addView(anRowsBox);
-        analysisPage.addView(section(getString(R.string.an_recs)));
+        anDataBox.addView(anRowsBox);
+        anRecsTitle = section(getString(R.string.an_recs));
+        anDataBox.addView(anRecsTitle);
         anRecsBox = new LinearLayout(this);
         anRecsBox.setOrientation(LinearLayout.VERTICAL);
-        analysisPage.addView(anRecsBox);
+        anDataBox.addView(anRecsBox);
         btnAnAction = button(getString(R.string.an_btn_apply), true);
         btnAnAction.setVisibility(View.GONE);
         btnAnAction.setOnClickListener(v -> aplicarRecomendacion());
         LinearLayout.LayoutParams anBtnLp = lpBtn(dp(8));
         anBtnLp.topMargin = dp(8);
-        analysisPage.addView(btnAnAction, anBtnLp);
-        btnAnClose = button(getString(R.string.btn_bg_apps), true);
-        btnAnClose.setBackground(bg(C_CARD, 10));
-        btnAnClose.setTextColor(C_AMBER);
+        anDataBox.addView(btnAnAction, anBtnLp);
+        btnAnClose = buttonTonal(getString(R.string.btn_bg_apps));
         btnAnClose.setVisibility(View.GONE);
         btnAnClose.setOnClickListener(v -> showBgDialog());
-        analysisPage.addView(btnAnClose, lpBtn(dp(8)));
-
-        btnCheckUpdate = buttonSmall(getString(R.string.btn_check_update));
-        btnCheckUpdate.setOnClickListener(v -> checkUpdate(true));
-        LinearLayout.LayoutParams updLp = lpBtn(dp(8));
-        updLp.topMargin = dp(24);
-        mainContent.addView(btnCheckUpdate, updLp);
-
-        btnFullReset = button(getString(R.string.btn_full_reset), false);
-        btnFullReset.setOnClickListener(v -> confirmFullReset());
-        LinearLayout.LayoutParams resetLp = lpBtn(0);
-        resetLp.topMargin = dp(0);
-        mainContent.addView(btnFullReset, resetLp);
+        anDataBox.addView(btnAnClose, lpBtn(dp(4)));
 
         wizardBox = page();
         wizardBox.setVisibility(View.GONE);
         root.addView(wizardBox);
 
         setContentView(scroll);
+        updateProfileUi();
         if (prefs.getBoolean("wizard_done", false)) showMain(0);
         else startWizard();
 
@@ -564,8 +620,8 @@ public class MainActivity extends Activity {
 
     private TextView section(String label) {
         TextView tv = text(label, C_MUTED, 11, true);
-        tv.setLetterSpacing(0.12f);
-        tv.setPadding(0, dp(16), 0, dp(8));
+        tv.setLetterSpacing(0.08f);
+        tv.setPadding(0, dp(20), 0, dp(8));
         return tv;
     }
 
@@ -573,6 +629,7 @@ public class MainActivity extends Activity {
         TextView tv = text(getString(res), C_MUTED, 13, true);
         tv.setGravity(Gravity.CENTER);
         tv.setSingleLine(true);
+        tv.setMinHeight(dp(48));
         tv.setPadding(dp(2), dp(10), dp(2), dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMargins(dp(2), 0, dp(2), 0);
@@ -588,35 +645,109 @@ public class MainActivity extends Activity {
         return lp;
     }
 
-    private GradientDrawable bg(int color, float radiusDp) {
+    private GradientDrawable shapeBg(int fill, int stroke, float radiusDp) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(color);
+        g.setColor(fill);
         g.setCornerRadius(dp((int) radiusDp));
+        if (stroke != 0) g.setStroke(dp(1), stroke);
         return g;
     }
 
-    private Button button(String label, boolean primary) {
+    private Drawable ripple(int rippleColor, int fill, int stroke, float radiusDp) {
+        return new RippleDrawable(ColorStateList.valueOf(rippleColor),
+                shapeBg(fill, stroke, radiusDp), shapeBg(Color.WHITE, 0, radiusDp));
+    }
+
+    private LinearLayout groupCard() {
+        LinearLayout g = new LinearLayout(this);
+        g.setOrientation(LinearLayout.VERTICAL);
+        g.setBackground(shapeBg(C_CARD, C_OUTLINE, 14));
+        g.setClipToOutline(true);
+        return g;
+    }
+
+    private Drawable rowPressBg() {
+        return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, shapeBg(Color.WHITE, 0, 10));
+    }
+
+    private Button baseButton(String label, int fill, int stroke, int textColor, int rippleColor) {
         Button b = new Button(this);
         b.setText(label);
         b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setTextColor(primary ? Color.WHITE : C_RED);
-        b.setBackground(bg(primary ? C_ACCENT : C_CARD, 10));
-        b.setPadding(dp(16), dp(12), dp(16), dp(12));
+        b.setTextColor(textColor);
+        b.setBackground(ripple(rippleColor, fill, stroke, 14));
+        b.setPadding(dp(16), dp(13), dp(16), dp(13));
+        b.setMinHeight(dp(48));
+        b.setStateListAnimator(null);
         return b;
     }
 
-    private Button buttonSmall(String label) {
-        Button b = new Button(this);
-        b.setText(label);
-        b.setAllCaps(false);
-        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
-        b.setTextColor(C_AMBER);
-        b.setBackground(bg(C_CARD, 10));
-        b.setPadding(dp(10), dp(10), dp(10), dp(10));
-        return b;
+    private Button button(String label, boolean primary) {
+        return baseButton(label, C_ACCENT, 0, C_ON_ACCENT, 0x33000000);
+    }
+
+    private Button buttonTonal(String label) {
+        return baseButton(label, C_CARD_2, C_OUTLINE, C_TEXT, 0x33FFFFFF);
+    }
+
+    private Button buttonDanger(String label) {
+        return baseButton(label, C_CARD, C_RED_OUTLINE, C_RED, 0x33FF7B72);
+    }
+
+    private void addDivider(LinearLayout parent) {
+        if (parent.getChildCount() == 0) return;
+        View d = new View(this);
+        d.setBackgroundColor(0xFF1C2833);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
+        lp.setMargins(dp(14), 0, dp(14), 0);
+        parent.addView(d, lp);
+    }
+
+    private LinearLayout actionRow(String label, String sub, int labelColor, View trailing, Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(56));
+        row.setPadding(dp(14), dp(12), dp(12), dp(12));
+        row.setBackground(rowPressBg());
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(text(label, labelColor, 14, true));
+        if (sub != null && !sub.isEmpty()) {
+            TextView s = text(sub, C_MUTED, 12, false);
+            s.setPadding(0, dp(2), 0, 0);
+            col.addView(s);
+        }
+        row.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        if (trailing != null) {
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            tlp.setMargins(dp(10), 0, dp(6), 0);
+            row.addView(trailing, tlp);
+        }
+        row.setOnClickListener(v -> {
+            if (v.isEnabled()) action.run();
+        });
+        return row;
+    }
+
+    private LinearLayout addActionRow(LinearLayout parent, String label, String sub, int labelColor, Runnable action) {
+        addDivider(parent);
+        ImageView chev = iconView(R.drawable.ic_chevron, 18, 18);
+        chev.setColorFilter(labelColor == C_RED ? C_RED : C_MUTED);
+        LinearLayout row = actionRow(label, sub, labelColor, chev, action);
+        parent.addView(row);
+        return row;
+    }
+
+    private LinearLayout addValueRow(LinearLayout parent, String label, String sub, int labelColor,
+                                     View valueView, Runnable action) {
+        addDivider(parent);
+        LinearLayout row = actionRow(label, sub, labelColor, valueView, action);
+        parent.addView(row);
+        return row;
     }
 
     private void showTab(int idx) {
@@ -628,8 +759,8 @@ public class MainActivity extends Activity {
         analysisPage.setVisibility(idx == 4 ? View.VISIBLE : View.GONE);
         TextView[] tabs = {tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis};
         for (int i = 0; i < tabs.length; i++) {
-            tabs[i].setBackground(i == idx ? bg(C_CARD_SEL, 8) : null);
-            tabs[i].setTextColor(i == idx ? C_TEXT : C_MUTED);
+            tabs[i].setBackground(i == idx ? shapeBg(C_CARD_SEL, C_OUTLINE_SEL, 10) : null);
+            tabs[i].setTextColor(i == idx ? C_ACCENT : C_MUTED);
         }
         if (idx == 1) rebuildGames();
         if (idx == 2) rebuildDevice();
@@ -775,6 +906,7 @@ public class MainActivity extends Activity {
 
         setPerm(permView, bind, ready);
         setPerm(wizPerm, bind, ready);
+        updateProfileUi();
 
         if (dp != null && !evalBusy && !isWizardActive() && tab == 0 && mainContent.getVisibility() == View.VISIBLE) {
             evalBusy = true;
@@ -802,28 +934,35 @@ public class MainActivity extends Activity {
         statusRowsBox.removeAllViews();
         statusRows.clear();
         presentIds.clear();
+        View[] wait = addCheckRow(statusRowsBox, statusRows, "wait", getString(R.string.row_wait));
+        setCheckRow(wait, ST_INFO, getString(R.string.none_dash));
     }
 
     private View[] addCheckRow(LinearLayout parent, Map<String, View[]> map, String key, String label) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(bg(C_CARD, 8));
-        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        row.setBackground(shapeBg(C_CARD, C_OUTLINE, 12));
+        row.setPadding(dp(12), dp(11), dp(12), dp(11));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, dp(4));
+        lp.setMargins(0, 0, 0, dp(6));
 
-        TextView icon = text("", C_GREEN, 16, true);
-        icon.setWidth(dp(26));
-        row.addView(icon);
+        ImageView icon = iconView(R.drawable.ic_dot, 18, 18);
+        icon.setColorFilter(C_MUTED);
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(18), dp(18));
+        iconLp.setMargins(0, 0, dp(8), 0);
+        row.addView(icon, iconLp);
 
-        TextView name = text(label, C_MUTED, 15, false);
+        TextView name = text(label, C_TEXT_2, 14, false);
         row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        TextView value = text("", C_TEXT, 15, true);
+        TextView value = text("", C_TEXT, 14, true);
         value.setGravity(Gravity.END);
-        row.addView(value);
+        LinearLayout.LayoutParams valueLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        valueLp.setMargins(dp(8), 0, 0, 0);
+        row.addView(value, valueLp);
 
         parent.addView(row, lp);
         View[] arr = new View[]{icon, value, row};
@@ -833,22 +972,21 @@ public class MainActivity extends Activity {
 
     private void setCheckRow(View[] arr, int state, String valueText) {
         if (arr == null) return;
-        TextView icon = (TextView) arr[0];
+        ImageView icon = (ImageView) arr[0];
         TextView value = (TextView) arr[1];
-        String sym;
-        int color;
+        int res, color;
         if (state == ST_OK) {
-            sym = "\u2713";
+            res = R.drawable.ic_check;
             color = C_GREEN;
         } else if (state == ST_BAD) {
-            sym = "\u2717";
+            res = R.drawable.ic_close;
             color = C_RED;
         } else {
-            sym = "\u2022";
-            color = C_AMBER;
+            res = R.drawable.ic_dot;
+            color = C_MUTED;
         }
-        if (!sym.equals(icon.getText().toString())) icon.setText(sym);
-        if (icon.getCurrentTextColor() != color) icon.setTextColor(color);
+        icon.setImageResource(res);
+        icon.setColorFilter(color);
         setTxt(value, valueText);
     }
 
@@ -1059,9 +1197,12 @@ public class MainActivity extends Activity {
         btnAnAction.setVisibility(View.GONE);
         if (btnAnClose != null) btnAnClose.setVisibility(View.GONE);
         if (!r.hayDatos) {
-            anInfo.setText(R.string.an_none);
+            anEmptyBox.setVisibility(View.VISIBLE);
+            anDataBox.setVisibility(View.GONE);
             return;
         }
+        anEmptyBox.setVisibility(View.GONE);
+        anDataBox.setVisibility(View.VISIBLE);
         anInfo.setText(getString(R.string.an_info_file,
                 name == null || name.isEmpty() ? getString(R.string.none_dash) : name,
                 String.valueOf(r.presetsUsados), Cat.fmtEscala(r.escalaUsada)));
@@ -1104,13 +1245,13 @@ public class MainActivity extends Activity {
         if (r.hz > 0) addAnRow("an_hz", getString(R.string.an_hz), ST_INFO, r.hz + " Hz");
 
         for (String rec : r.recomendaciones) {
-            TextView card = text(rec, C_TEXT, 14, false);
-            card.setLineSpacing(0, 1.15f);
-            card.setBackground(bg(C_CARD, 10));
+            TextView card = text(rec, C_TEXT_2, 14, false);
+            card.setLineSpacing(0, 1.2f);
+            card.setBackground(shapeBg(C_CARD, C_OUTLINE, 12));
             card.setPadding(dp(14), dp(12), dp(14), dp(12));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            lp.setMargins(0, 0, 0, dp(6));
+            lp.setMargins(0, 0, 0, dp(8));
             anRecsBox.addView(card, lp);
         }
         if (r.accionTipo != null && r.accionTexto != null) {
@@ -1282,13 +1423,11 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable gd = bg(sel ? C_CARD_SEL : C_CARD, 8);
-        if (sel) gd.setStroke(dp(1), C_ACCENT);
-        row.setBackground(gd);
-        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        row.setBackground(sel ? shapeBg(C_CARD_SEL, C_OUTLINE_SEL, 14) : shapeBg(C_CARD, C_OUTLINE, 14));
+        row.setPadding(dp(12), dp(12), dp(14), dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, dp(4));
+        lp.setMargins(0, 0, 0, dp(6));
 
         row.addView(iconView(R.drawable.wrboost_glyph, 30, 30));
         LinearLayout col = new LinearLayout(this);
@@ -1326,21 +1465,43 @@ public class MainActivity extends Activity {
         return Math.abs(prefs.getFloat("lastScale", -1f) - escalaActiva) > 0.001f;
     }
 
+    private void updateProfileUi() {
+        if (profileTitle == null || btnApply == null) return;
+        boolean applied = prefs.getBoolean("applied", false);
+        Juegos.Juego g = findGame(activeGame);
+        String title;
+        if (activeGame.isEmpty()) title = getString(R.string.profile_no_game);
+        else title = getString(Cat.presetNombreRes(activePreset)) + " \u00b7 " + (g != null ? g.label : activeGame);
+        setTxt(profileTitle, title);
+        boolean pendiente = activeGame.isEmpty() || esPendiente();
+        setTxt(profileState, getString(pendiente ? R.string.profile_pending : R.string.profile_applied));
+        int stateColor = pendiente ? C_AMBER : C_ACCENT;
+        if (profileState.getCurrentTextColor() != stateColor) profileState.setTextColor(stateColor);
+        setTxt(btnApply, getString(applied ? R.string.btn_reapply : R.string.btn_apply_changes));
+        if (btnRestore != null) btnRestore.setVisibility(applied || tieneBackups() ? View.VISIBLE : View.GONE);
+    }
+
     private void updateApplyHint() {
+        updateProfileUi();
         if (applyHint == null || btnApplyNow == null) return;
         if (findGame(activeGame) == null) {
             applyHint.setVisibility(View.GONE);
             btnApplyNow.setVisibility(View.GONE);
             return;
         }
+        boolean pend = esPendiente();
         applyHint.setVisibility(View.VISIBLE);
-        btnApplyNow.setVisibility(View.VISIBLE);
-        if (esPendiente()) {
+        applyHint.setPadding(dp(12), dp(10), dp(12), dp(10));
+        if (pend) {
             applyHint.setText(R.string.apply_hint_pending);
             applyHint.setTextColor(C_AMBER);
+            applyHint.setBackground(shapeBg(C_AMBER_BG, C_AMBER_OUTLINE, 12));
+            btnApplyNow.setVisibility(View.VISIBLE);
         } else {
             applyHint.setText(R.string.apply_hint_ok);
             applyHint.setTextColor(C_MUTED);
+            applyHint.setBackground(shapeBg(C_CARD, C_OUTLINE, 12));
+            btnApplyNow.setVisibility(View.GONE);
         }
     }
 
@@ -1365,16 +1526,36 @@ public class MainActivity extends Activity {
             String detail = supported
                     ? getString(R.string.preset_detail, preset, Cat.fmtEscala(Cat.escala(preset)), Cat.uiHz(dp, preset))
                     : getString(R.string.preset_unsupported, dp.panelMaxHz);
-            Button b = new Button(this);
-            b.setAllCaps(false);
-            b.setText(getString(Cat.presetNombreRes(preset)) + "\n" + detail);
-            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            b.setTypeface(Typeface.DEFAULT_BOLD);
-            b.setTextColor(selected ? Color.WHITE : (supported ? C_TEXT : C_MUTED));
-            b.setBackground(bg(selected ? C_ACCENT : (supported ? C_CARD : 0xFF11151B), 10));
-            b.setEnabled(supported);
-            b.setPadding(dp(14), dp(10), dp(14), dp(10));
-            b.setOnClickListener(v -> {
+            LinearLayout card = new LinearLayout(this);
+            card.setOrientation(LinearLayout.HORIZONTAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dp(14), dp(12), dp(14), dp(12));
+            card.setBackground(selected
+                    ? ripple(0x33FFFFFF, C_CARD_SEL, C_OUTLINE_SEL, 14)
+                    : ripple(0x22FFFFFF, C_CARD, C_OUTLINE, 14));
+            card.setEnabled(supported);
+            card.setAlpha(supported ? 1f : 0.5f);
+
+            LinearLayout texts = new LinearLayout(this);
+            texts.setOrientation(LinearLayout.VERTICAL);
+            texts.addView(text(getString(Cat.presetNombreRes(preset)), selected ? C_ACCENT : C_TEXT, 15, true));
+            TextView tDetail = text(detail, selected ? C_TEXT_2 : C_MUTED, 12, false);
+            tDetail.setPadding(0, dp(2), 0, 0);
+            texts.addView(tDetail);
+            card.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            View dot = new View(this);
+            GradientDrawable dg = new GradientDrawable();
+            dg.setShape(GradientDrawable.OVAL);
+            dg.setColor(selected ? C_ACCENT : 0x00000000);
+            dg.setStroke(dp(1), selected ? C_ACCENT : C_OUTLINE);
+            dot.setBackground(dg);
+            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(dp(14), dp(14));
+            dotLp.setMargins(dp(10), 0, 0, 0);
+            card.addView(dot, dotLp);
+
+            card.setOnClickListener(v -> {
+                if (!supported) return;
                 activePreset = preset;
                 prefs.edit().putInt("preset:" + activeGame, preset).remove("scale:" + activeGame).apply();
                 escalaActiva = Cat.escala(preset);
@@ -1384,7 +1565,10 @@ public class MainActivity extends Activity {
                 tick();
                 updateMonState();
             });
-            presetsBox.addView(b, lpBtn(dp(6)));
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            cardLp.setMargins(0, 0, 0, dp(8));
+            presetsBox.addView(card, cardLp);
         }
 
         // Barra de escalado: solo con los valores que el sistema acepta para --downscale.
@@ -1392,17 +1576,17 @@ public class MainActivity extends Activity {
             final float[] opts = dp.downscaleOpciones;
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
-            box.setBackground(bg(C_CARD, 10));
+            box.setBackground(shapeBg(C_CARD, C_OUTLINE, 14));
             box.setPadding(dp(14), dp(12), dp(14), dp(12));
             LinearLayout.LayoutParams boxLp = lpBtn(dp(6));
-            boxLp.topMargin = dp(6);
+            boxLp.topMargin = dp(4);
 
             LinearLayout head = new LinearLayout(this);
             head.setOrientation(LinearLayout.HORIZONTAL);
             head.setGravity(Gravity.CENTER_VERTICAL);
-            head.addView(text(getString(R.string.scale_title), C_MUTED, 14, false),
+            head.addView(text(getString(R.string.scale_title), C_TEXT_2, 14, false),
                     new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            final TextView val = text("", C_TEXT, 15, true);
+            final TextView val = text("", C_ACCENT, 15, true);
             head.addView(val);
             box.addView(head);
 
@@ -1461,54 +1645,79 @@ public class MainActivity extends Activity {
 
     private void rebuildDevice() {
         deviceBox.removeAllViews();
-        if (dp == null) return;
-        addInfoRow(getString(R.string.dev_version), versionInstalada());
-        addInfoRow(getString(R.string.dev_model), dp.model);
-        addInfoRow(getString(R.string.dev_oem), skinLabel(dp) + " \u00b7 " + dp.manufacturer);
-        addInfoRow(getString(R.string.dev_soc), dp.soc);
-        addInfoRow(getString(R.string.dev_ram), getString(R.string.ram_format, dp.ramMb));
-        addInfoRow(getString(R.string.dev_android), getString(R.string.android_format, dp.androidRel, dp.sdk));
-        addInfoRow(getString(R.string.dev_panel), getString(R.string.panel_format, dp.panelMaxHz));
-        StringBuilder modes = new StringBuilder();
-        for (int hz : dp.panelHz) {
-            if (modes.length() > 0) modes.append(", ");
-            modes.append(hz);
+        if (dp != null) {
+            LinearLayout info = groupCard();
+            addInfoRow(info, getString(R.string.dev_version), versionInstalada());
+            addInfoRow(info, getString(R.string.dev_model), dp.model);
+            addInfoRow(info, getString(R.string.dev_oem), skinLabel(dp) + " \u00b7 " + dp.manufacturer);
+            addInfoRow(info, getString(R.string.dev_soc), dp.soc);
+            addInfoRow(info, getString(R.string.dev_ram), getString(R.string.ram_format, dp.ramMb));
+            addInfoRow(info, getString(R.string.dev_android), getString(R.string.android_format, dp.androidRel, dp.sdk));
+            addInfoRow(info, getString(R.string.dev_panel), getString(R.string.panel_format, dp.panelMaxHz));
+            StringBuilder modes = new StringBuilder();
+            for (int hz : dp.panelHz) {
+                if (modes.length() > 0) modes.append(", ");
+                modes.append(hz);
+            }
+            addInfoRow(info, getString(R.string.dev_modes), modes.length() > 0 ? modes + " Hz" : getString(R.string.val_na));
+            addInfoRow(info, getString(R.string.dev_active), getString(R.string.active_format, dp.activeHz));
+            String capUnknown = getString(R.string.cap_unknown);
+            String yes = getString(R.string.cap_yes), no = getString(R.string.cap_no);
+            addInfoRow(info, getString(R.string.dev_cap_game), !dp.shizuku ? capUnknown : (dp.cmdGame ? yes : no));
+            addInfoRow(info, getString(R.string.dev_cap_interv), !dp.shizuku ? capUnknown : (dp.cmdGameInterventions ? yes : no));
+            addInfoRow(info, getString(R.string.dev_cap_match), !dp.shizuku ? capUnknown : (dp.matchContent ? yes : no));
+            addInfoRow(info, getString(R.string.dev_cap_dnd), !dp.shizuku ? capUnknown : (dp.dnd ? yes : no));
+            addInfoRow(info, getString(R.string.dev_cap_atrace), !dp.shizuku ? capUnknown : (dp.atraceGfx ? yes : no));
+            addInfoRow(info, getString(R.string.dev_cap_thermal), !dp.shizuku ? capUnknown : (dp.thermal ? yes : no));
+            addInfoRow(info, getString(R.string.dev_games), String.valueOf(games.size()));
+            deviceBox.addView(info, lpBtn(dp(10)));
+        } else {
+            LinearLayout empty = groupCard();
+            empty.setPadding(dp(16), dp(16), dp(16), dp(16));
+            TextView msg = text(getString(R.string.equipo_need_shizuku), C_MUTED, 13, false);
+            msg.setLineSpacing(0, 1.2f);
+            empty.addView(msg);
+            deviceBox.addView(empty, lpBtn(dp(10)));
         }
-        addInfoRow(getString(R.string.dev_modes), modes.length() > 0 ? modes + " Hz" : getString(R.string.val_na));
-        addInfoRow(getString(R.string.dev_active), getString(R.string.active_format, dp.activeHz));
-        String capUnknown = getString(R.string.cap_unknown);
-        String yes = getString(R.string.cap_yes), no = getString(R.string.cap_no);
-        addInfoRow(getString(R.string.dev_cap_game), !dp.shizuku ? capUnknown : (dp.cmdGame ? yes : no));
-        addInfoRow(getString(R.string.dev_cap_interv), !dp.shizuku ? capUnknown : (dp.cmdGameInterventions ? yes : no));
-        addInfoRow(getString(R.string.dev_cap_match), !dp.shizuku ? capUnknown : (dp.matchContent ? yes : no));
-        addInfoRow(getString(R.string.dev_cap_dnd), !dp.shizuku ? capUnknown : (dp.dnd ? yes : no));
-        addInfoRow(getString(R.string.dev_cap_atrace), !dp.shizuku ? capUnknown : (dp.atraceGfx ? yes : no));
-        addInfoRow(getString(R.string.dev_cap_thermal), !dp.shizuku ? capUnknown : (dp.thermal ? yes : no));
-        addInfoRow(getString(R.string.dev_games), String.valueOf(games.size()));
 
-        Button btnCaps = buttonSmall(getString(R.string.btn_caps));
-        btnCaps.setOnClickListener(v -> showCapsDialog(true));
-        deviceBox.addView(btnCaps, lpBtn(dp(8)));
-        Button btnDebloat = buttonSmall(getString(R.string.debloat_btn));
-        btnDebloat.setOnClickListener(v -> showDebloatDialog());
-        deviceBox.addView(btnDebloat, lpBtn(dp(8)));
-        Button btnGuide = buttonSmall(getString(R.string.wiz_reopen));
-        btnGuide.setOnClickListener(v -> startWizard());
-        deviceBox.addView(btnGuide, lpBtn(dp(8)));
-        Button btnAuto = buttonSmall(getString(prefs.getBoolean("auto_update_check", true)
-                ? R.string.update_auto_on : R.string.update_auto_off));
-        btnAuto.setOnClickListener(v -> {
+        deviceBox.addView(section(getString(R.string.section_tools)));
+        LinearLayout tools = groupCard();
+        if (dp != null) {
+            addActionRow(tools, getString(R.string.btn_caps), getString(R.string.tool_caps_sub), C_TEXT,
+                    () -> showCapsDialog(true));
+            addActionRow(tools, getString(R.string.debloat_btn), getString(R.string.tool_debloat_sub), C_TEXT,
+                    this::showDebloatDialog);
+        }
+        addActionRow(tools, getString(R.string.wiz_reopen), getString(R.string.tool_guide_sub), C_TEXT,
+                this::startWizard);
+        deviceBox.addView(tools, lpBtn(dp(10)));
+
+        deviceBox.addView(section(getString(R.string.section_maintenance)));
+        LinearLayout maint = groupCard();
+        btnCheckUpdate = addActionRow(maint, getString(R.string.btn_check_update), getString(R.string.tool_update_sub),
+                C_TEXT, () -> checkUpdate(true));
+        final TextView autoVal = text("", C_ACCENT, 13, true);
+        final Runnable toggleAuto = () -> {
             boolean now = !prefs.getBoolean("auto_update_check", true);
             prefs.edit().putBoolean("auto_update_check", now).apply();
-            setTxt((TextView) v, getString(now ? R.string.update_auto_on : R.string.update_auto_off));
-        });
-        deviceBox.addView(btnAuto, lpBtn(dp(8)));
-        Button btnAbout = buttonSmall(getString(R.string.dev_about));
-        btnAbout.setOnClickListener(v -> showAboutDialog());
-        deviceBox.addView(btnAbout, lpBtn(dp(10)));
-        Button btnDiag = buttonSmall(getString(R.string.dev_diag));
-        btnDiag.setOnClickListener(v -> showDiagDialog());
-        deviceBox.addView(btnDiag, lpBtn(dp(10)));
+            setTxt(autoVal, getString(now ? R.string.toggle_on : R.string.toggle_off));
+            autoVal.setTextColor(now ? C_ACCENT : C_MUTED);
+        };
+        addValueRow(maint, getString(R.string.dev_auto_update), getString(R.string.dev_auto_update_sub), C_TEXT,
+                autoVal, toggleAuto);
+        boolean autoOn = prefs.getBoolean("auto_update_check", true);
+        setTxt(autoVal, getString(autoOn ? R.string.toggle_on : R.string.toggle_off));
+        autoVal.setTextColor(autoOn ? C_ACCENT : C_MUTED);
+        addActionRow(maint, getString(R.string.dev_diag), getString(R.string.tool_diag_sub), C_TEXT,
+                this::showDiagDialog);
+        addActionRow(maint, getString(R.string.dev_about), getString(R.string.tool_about_sub), C_TEXT,
+                this::showAboutDialog);
+        deviceBox.addView(maint, lpBtn(dp(10)));
+
+        LinearLayout danger = groupCard();
+        btnFullReset = addActionRow(danger, getString(R.string.btn_full_reset), getString(R.string.tool_reset_sub),
+                C_RED, this::confirmFullReset);
+        deviceBox.addView(danger, lpBtn(0));
     }
 
     private void showDiagDialog() {
@@ -1591,23 +1800,21 @@ public class MainActivity extends Activity {
                 .show();
     }
 
-    private void addInfoRow(String label, String value) {
-        addInfoRow(deviceBox, label, value);
-    }
-
     private void addInfoRow(LinearLayout parent, String label, String value) {
+        addDivider(parent);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(bg(C_CARD, 8));
-        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        row.setPadding(dp(14), dp(11), dp(14), dp(11));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, dp(4));
-        row.addView(text(label, C_MUTED, 14, false), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView v = text(value, C_TEXT, 14, true);
+        row.addView(text(label, C_MUTED, 13, false), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView v = text(value, C_TEXT, 13, true);
         v.setGravity(Gravity.END);
-        row.addView(v);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        vlp.setMargins(dp(12), 0, 0, 0);
+        row.addView(v, vlp);
         parent.addView(row, lp);
     }
 
@@ -1717,10 +1924,7 @@ public class MainActivity extends Activity {
     }
 
     private Button buttonGhost(String label) {
-        Button b = button(label, true);
-        b.setBackground(bg(C_CARD_SEL, 10));
-        b.setTextColor(C_TEXT);
-        return b;
+        return buttonTonal(label);
     }
 
     private ImageView iconView(int res, int widthDp, int heightDp) {
@@ -1769,8 +1973,8 @@ public class MainActivity extends Activity {
 
     private LinearLayout wizardCol() {
         LinearLayout col = page();
-        col.setBackground(bg(C_CARD, 12));
-        col.setPadding(dp(16), dp(16), dp(16), dp(16));
+        col.setBackground(shapeBg(C_CARD, C_OUTLINE, 16));
+        col.setPadding(dp(18), dp(18), dp(18), dp(18));
         return col;
     }
 
@@ -1794,8 +1998,12 @@ public class MainActivity extends Activity {
         wizardBox.addView(step);
         wizPerm = text("", C_MUTED, 12, false);
         wizPerm.setLineSpacing(0, 1.15f);
-        wizPerm.setPadding(0, 0, 0, dp(10));
-        wizardBox.addView(wizPerm);
+        wizPerm.setPadding(dp(12), dp(9), dp(12), dp(9));
+        wizPerm.setBackground(shapeBg(C_CARD, C_OUTLINE, 10));
+        LinearLayout.LayoutParams wizPermLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        wizPermLp.setMargins(0, 0, 0, dp(12));
+        wizardBox.addView(wizPerm, wizPermLp);
         setPerm(wizPerm, Sh.binder(), Sh.ready());
 
         if (wizardStep == 0) {
@@ -2015,11 +2223,13 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(4), 0, dp(4));
-        TextView icon = text(ok ? "\u2713" : "\u2717", ok ? C_GREEN : C_MUTED, 15, true);
-        icon.setWidth(dp(24));
-        row.addView(icon);
-        row.addView(text(label, C_TEXT, 14, false),
+        row.setPadding(0, dp(5), 0, dp(5));
+        ImageView icon = iconView(ok ? R.drawable.ic_check : R.drawable.ic_close, 16, 16);
+        icon.setColorFilter(ok ? C_GREEN : C_MUTED);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(16), dp(16));
+        ilp.setMargins(0, 0, dp(10), 0);
+        row.addView(icon, ilp);
+        row.addView(text(label, ok ? C_TEXT_2 : C_MUTED, 14, false),
                 new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         return row;
     }
@@ -2183,6 +2393,8 @@ public class MainActivity extends Activity {
             setCheckRow(e.getValue(), ST_INFO, getString(R.string.none_dash));
         }
         anInfo.setText(R.string.an_none);
+        anEmptyBox.setVisibility(View.VISIBLE);
+        anDataBox.setVisibility(View.GONE);
         anRowsBox.removeAllViews();
         anRows.clear();
         anRecsBox.removeAllViews();

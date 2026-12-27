@@ -2,7 +2,26 @@
 <resources>
     <string name="app_name">WR Boost</string>
     <string name="title_app">WR Boost · Optimizer</string>
-    <string name="subtitle">Live status (updates every 2 seconds)</string>
+    <string name="subtitle">Profiles and diagnostics for Wild Rift</string>
+    <string name="btn_apply_changes">Apply changes</string>
+    <string name="profile_applied">Profile applied</string>
+    <string name="profile_pending">Unapplied changes</string>
+    <string name="profile_no_game">No game selected</string>
+    <string name="section_tools">TOOLS</string>
+    <string name="section_maintenance">MAINTENANCE</string>
+    <string name="tool_caps_sub">What this device can actually do</string>
+    <string name="tool_debloat_sub">Disable optional preinstalled apps</string>
+    <string name="tool_guide_sub">Replay the step-by-step guide</string>
+    <string name="tool_update_sub">Check GitHub Releases</string>
+    <string name="tool_diag_sub">Recent results and errors</string>
+    <string name="tool_about_sub">Version, links and licenses</string>
+    <string name="tool_reset_sub">Restore settings and clear preferences</string>
+    <string name="dev_auto_update">Automatic update notice</string>
+    <string name="dev_auto_update_sub">Notify on open if a new version is available</string>
+    <string name="toggle_on">On</string>
+    <string name="toggle_off">Off</string>
+    <string name="equipo_need_shizuku">Connect Shizuku to see this device\'s details and capabilities.</string>
+    <string name="an_go_monitor">Open Monitor</string>
     <string name="tab_status">Status</string>
     <string name="tab_games">Games</string>
     <string name="tab_device">Device</string>
@@ -302,6 +321,4 @@
     <string name="about_link_licenses">Third-party licenses</string>
     <string name="about_licenses_title">Third-party licenses</string>
     <string name="about_licenses_body">Shizuku © RikkaApps (https://github.com/RikkaApps/Shizuku) · Apache License 2.0\n\nThe installer bundles the official Shizuku v13.6.0 APK unmodified and without re-signing, under its Apache 2.0 license:</string>
-    <string name="update_auto_on">Automatic update notice: on</string>
-    <string name="update_auto_off">Automatic update notice: off</string>
 </resources>
