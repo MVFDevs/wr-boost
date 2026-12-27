@@ -3,6 +3,16 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-27 (rama `unslop/3-destinos`, sin publicar)
+
+### Changed
+- **Replanteo de estructura a 3 destinos** (unslop):
+  - **Optimizar**: nueva pantalla principal que fusiona Estado y Juegos. Tarjeta de perfil con preset/juego, punto de estado y botón único (*Aplicar cambios* / *Re-aplicar perfil*); acciones (cerrar apps, No molestar, restaurar); lista de presets en una sola tarjeta con filas y punto de selección; escala de resolución integrada; y checks de estado debajo. Se elimina la tarjeta grande de logo en la pantalla diaria, el aviso duplicado de cambios pendientes y el botón *Aplicar ahora* duplicado.
+  - **Monitor**: destino único con sub-pestañas **En vivo** y **Análisis**; *Ir a Monitor* desde Análisis lleva a la vista en vivo. El análisis se refresca al detenerse una grabación si está visible.
+  - **Equipo**: sin cambios funcionales (datos, herramientas, mantenimiento y reinicio).
+  - Navegación superior con 3 destinos; wizard de 4 pasos con un único botón final (*Empezar a optimizar*).
+- Reemplazo de `EstadoPage` + `JuegosPage` por `OptimizarPage`; `MainActivity` mantiene el rol de coordinador con `monitorSub` para las sub-vistas de Monitor. Copys y recursos sin uso eliminados.
+
 ## [0.5.3] - 2026-12-27
 
 ### Changed

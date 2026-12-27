@@ -22,8 +22,6 @@
     <string name="toggle_off">Desactivado</string>
     <string name="equipo_need_shizuku">Conecta Shizuku para ver los datos y las capacidades de este equipo</string>
     <string name="an_go_monitor">Ir a Monitor</string>
-    <string name="tab_status">Estado</string>
-    <string name="tab_games">Juegos</string>
     <string name="tab_device">Equipo</string>
 
     <string name="shizuku_ok">Shizuku: conectado (puede leer y aplicar todo)</string>
@@ -34,7 +32,6 @@
     <string name="btn_restore">Restaurar todo</string>
 
     <string name="section_status">Estado</string>
-    <string name="section_games">Juego compatible</string>
     <string name="section_presets">Perfil para %1$s</string>
     <string name="section_device">Equipo y capacidades</string>
     <string name="no_games">Wild Rift (com.riotgames.league.wildrift) no está instalado en este equipo</string>
@@ -46,9 +43,6 @@
     <string name="preset_unsupported">No soportado por el panel (%1$d Hz máx.)</string>
     <string name="note_preset_start">El preset es un punto de partida; valídalo midiendo una partida</string>
     <string name="scale_title">Escala de resolución</string>
-    <string name="btn_apply_now">Aplicar ahora</string>
-    <string name="apply_hint_pending">Cambios sin aplicar: toca \"Aplicar ahora\" para aplicarlos</string>
-    <string name="apply_hint_ok">Perfil aplicado a Wild Rift</string>
     <string name="scale_value">%1$s · %2$d %%</string>
     <string name="scale_range">Rango válido del sistema: %1$s a %2$s (paso %3$s)</string>
     <string name="note_ingame">En este equipo los ajustes de FPS y gráficos se cambian dentro del juego; la app aplica solo lo del sistema</string>
@@ -120,8 +114,10 @@
     <string name="skin_aosp">Android genérico</string>
     <string name="none_dash">—</string>
 
+    <string name="tab_optimize">Optimizar</string>
     <string name="tab_monitor">Monitor</string>
-    <string name="tab_analysis">Análisis</string>
+    <string name="mon_live_tab">En vivo</string>
+    <string name="mon_analysis_tab">Análisis</string>
     <string name="section_analysis">Análisis de la última grabación</string>
     <string name="an_recs">Recomendaciones</string>
     <string name="an_none">Todavía no hay grabaciones del monitor. Graba una partida desde la pestaña Monitor → Iniciar grabación.</string>
@@ -249,7 +245,6 @@
     <string name="wiz_done_title">Todo listo</string>
     <string name="wiz_done_body">Ya puedes optimizar Wild Rift y el teléfono desde las pestañas:\n\n• Juegos: elige el perfil y el escalado, y toca \"Aplicar ahora\".\n• Estado: mira qué está aplicado, cierra apps de fondo o activa No molestar.\n• Equipo: datos del dispositivo, capacidades y debloat.\n• Monitor y Análisis: graba una partida y recibe recomendaciones.\n\nPuedes repetir esta guía desde Equipo → \"Repetir guía\".</string>
     <string name="wiz_done_go">Empezar a optimizar</string>
-    <string name="wiz_done_status">Ver estado</string>
     <string name="wiz_reopen">Repetir guía</string>
 
     <string name="wiz_shizuku_title">Shizuku no está conectado</string>

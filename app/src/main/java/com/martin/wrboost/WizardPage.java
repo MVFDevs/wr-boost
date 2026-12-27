@@ -103,8 +103,7 @@ final class WizardPage {
             root.addView(col);
             col.addView(wizTitle(ui.str(R.string.wiz_done_title)));
             col.addView(wizBody(ui.str(R.string.wiz_done_body)));
-            wizAddButton(col, ui.str(R.string.wiz_done_go), true, () -> listener.onFinish(1));
-            wizAddButton(col, ui.str(R.string.wiz_done_status), false, () -> listener.onFinish(0));
+            wizAddButton(col, ui.str(R.string.wiz_done_go), true, () -> listener.onFinish(0));
             wizAddButton(col, ui.str(R.string.wiz_back), false, () -> { step = 2; render(); });
         }
     }

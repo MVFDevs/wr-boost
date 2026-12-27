@@ -73,15 +73,15 @@ public class MainActivity extends Activity {
     private final ExecutorService statusExecutor = Executors.newSingleThreadExecutor();
     private final ExecutorService sampleExecutor = Executors.newSingleThreadExecutor();
 
-    private TextView permView, tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis;
-    private LinearLayout mainContent;
-    private EstadoPage estado;
-    private JuegosPage juegos;
+    private TextView permView, tabOptimize, tabMonitor, tabDevice, subLive, subAnalysis;
+    private LinearLayout mainContent, monitorPage;
+    private OptimizarPage optimizar;
     private EquipoPage equipo;
     private MonitorPage monitor;
     private AnalisisPage analisis;
     private WizardPage wizard;
     private Updater updater;
+    private int monitorSub = 0;
 
     private boolean loading = false, evalBusy = false, requestedShizuku = false, lastReady = false;
     private volatile boolean destroyed = false;
@@ -194,52 +194,42 @@ public class MainActivity extends Activity {
         LinearLayout tabBar = ui.row();
         tabBar.setBackground(ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 14));
         tabBar.setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
-        tabStatus = tabView(R.string.tab_status, 0);
-        tabGames = tabView(R.string.tab_games, 1);
+        tabOptimize = tabView(R.string.tab_optimize, 0);
+        tabMonitor = tabView(R.string.tab_monitor, 1);
         tabDevice = tabView(R.string.tab_device, 2);
-        tabMonitor = tabView(R.string.tab_monitor, 3);
-        tabAnalysis = tabView(R.string.tab_analysis, 4);
-        tabBar.addView(tabStatus);
-        tabBar.addView(tabGames);
-        tabBar.addView(tabDevice);
+        tabBar.addView(tabOptimize);
         tabBar.addView(tabMonitor);
-        tabBar.addView(tabAnalysis);
+        tabBar.addView(tabDevice);
         LinearLayout.LayoutParams tabBarLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         tabBarLp.setMargins(0, 0, 0, ui.dp(16));
         mainContent.addView(tabBar, tabBarLp);
 
-        estado = new EstadoPage(ui, new EstadoPage.Listener() {
+        optimizar = new OptimizarPage(ui, new OptimizarPage.Listener() {
             @Override public void onApply() { confirmApply(); }
             @Override public void onRestore() { confirmRestore(); }
             @Override public void onCloseApps() { showBgDialog(); }
             @Override public void onToggleDnd() { toggleDnd(); }
-        });
-        juegos = new JuegosPage(ui, prefs, new JuegosPage.Listener() {
-            @Override public void onSelectGame(String pkg) { selectGame(pkg); }
             @Override public void onPresetSelected(int preset) {
                 activePreset = preset;
                 prefs.edit().putInt("preset:" + activeGame, preset).remove("scale:" + activeGame).apply();
                 escalaActiva = Cat.escala(preset);
                 monitor.invalidateSample();
-                rebuildGames();
-                estado.resetRows();
+                rebuildOptimizar();
                 tick();
                 monitor.updateState();
             }
             @Override public void onScaleChanged(float scale, boolean commit) {
                 if (commit) {
-                    rebuildGames();
+                    rebuildOptimizar();
                     return;
                 }
                 escalaActiva = scale;
                 prefs.edit().putFloat("scale:" + activeGame, scale).apply();
                 monitor.invalidateSample();
                 updateApplyHint();
-                estado.resetRows();
                 tick();
             }
-            @Override public void onApplyNow() { doApply(); }
         });
         equipo = new EquipoPage(ui, prefs, new EquipoPage.Listener() {
             @Override public void onShowCaps() { showCapsDialog(true); }
@@ -253,7 +243,8 @@ public class MainActivity extends Activity {
             @Override public String activeGame() { return activeGame; }
             @Override public int activePreset() { return activePreset; }
             @Override public float escalaActiva() { return escalaActiva; }
-            @Override public int tab() { return tab; }
+            @Override public boolean liveVisible() { return tab == 1 && monitorSub == 0; }
+            @Override public boolean analysisVisible() { return tab == 1 && monitorSub == 1; }
             @Override public boolean isDestroyed() { return destroyed; }
             @Override public String gameLabel() {
                 Juegos.Juego g = findGame(activeGame);
@@ -265,17 +256,31 @@ public class MainActivity extends Activity {
             monitor.setPendingStart(savedInstanceState.getBoolean("pending_record_start", false));
         }
         analisis = new AnalisisPage(ui, new AnalisisPage.Listener() {
-            @Override public void onGoMonitor() { showTab(3); }
+            @Override public void onGoMonitor() { monitorSub = 0; showTab(1); }
             @Override public void onApplyRecommendation(String tipo, int preset, float escala) {
                 aplicarRecomendacion(tipo, preset, escala);
             }
             @Override public void onCloseApps() { showBgDialog(); }
         });
-        mainContent.addView(estado.root);
-        mainContent.addView(juegos.root);
+        mainContent.addView(optimizar.root);
+
+        // Destino Monitor: vista en vivo y analisis como dos sub-vistas del mismo destino.
+        monitorPage = ui.page();
+        LinearLayout subBar = ui.row();
+        subBar.setBackground(ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 14));
+        subBar.setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
+        subLive = subTabView(R.string.mon_live_tab, 0);
+        subAnalysis = subTabView(R.string.mon_analysis_tab, 1);
+        subBar.addView(subLive);
+        subBar.addView(subAnalysis);
+        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        subLp.setMargins(0, 0, 0, ui.dp(16));
+        monitorPage.addView(subBar, subLp);
+        monitorPage.addView(monitor.root);
+        monitorPage.addView(analisis.root);
+        mainContent.addView(monitorPage);
         mainContent.addView(equipo.root);
-        mainContent.addView(monitor.root);
-        mainContent.addView(analisis.root);
 
         wizard = new WizardPage(ui, new WizardPage.Listener() {
             @Override public void onDebloat() { showDebloatDialog(); }
@@ -346,6 +351,19 @@ public class MainActivity extends Activity {
         lp.setMargins(ui.dp(2), 0, ui.dp(2), 0);
         tv.setLayoutParams(lp);
         tv.setOnClickListener(v -> showTab(idx));
+        return tv;
+    }
+
+    private TextView subTabView(int res, int idx) {
+        TextView tv = ui.text(ui.str(res), Ui.C_MUTED, 13, true);
+        tv.setGravity(Gravity.CENTER);
+        tv.setSingleLine(true);
+        tv.setMinHeight(ui.dp(48));
+        tv.setPadding(ui.dp(2), ui.dp(10), ui.dp(2), ui.dp(10));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMargins(ui.dp(2), 0, ui.dp(2), 0);
+        tv.setLayoutParams(lp);
+        tv.setOnClickListener(v -> showMonitorSub(idx));
         return tv;
     }
 
@@ -458,20 +476,30 @@ public class MainActivity extends Activity {
 
     private void showTab(int idx) {
         tab = idx;
-        estado.root.setVisibility(idx == 0 ? View.VISIBLE : View.GONE);
-        juegos.root.setVisibility(idx == 1 ? View.VISIBLE : View.GONE);
+        optimizar.root.setVisibility(idx == 0 ? View.VISIBLE : View.GONE);
+        monitorPage.setVisibility(idx == 1 ? View.VISIBLE : View.GONE);
         equipo.root.setVisibility(idx == 2 ? View.VISIBLE : View.GONE);
-        monitor.root.setVisibility(idx == 3 ? View.VISIBLE : View.GONE);
-        analisis.root.setVisibility(idx == 4 ? View.VISIBLE : View.GONE);
-        TextView[] tabs = {tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis};
+        TextView[] tabs = {tabOptimize, tabMonitor, tabDevice};
         for (int i = 0; i < tabs.length; i++) {
             tabs[i].setBackground(i == idx ? ui.shapeBg(Ui.C_CARD_SEL, Ui.C_OUTLINE_SEL, 10) : null);
             tabs[i].setTextColor(i == idx ? Ui.C_TEXT : Ui.C_MUTED);
         }
-        if (idx == 1) rebuildGames();
+        if (idx == 0) rebuildOptimizar();
+        if (idx == 1) showMonitorSub(monitorSub);
         if (idx == 2) rebuildDevice();
-        if (idx == 3) monitor.onTabShown();
-        if (idx == 4) {
+    }
+
+    private void showMonitorSub(int sub) {
+        monitorSub = sub;
+        monitor.root.setVisibility(sub == 0 ? View.VISIBLE : View.GONE);
+        analisis.root.setVisibility(sub == 1 ? View.VISIBLE : View.GONE);
+        TextView[] tabs = {subLive, subAnalysis};
+        for (int i = 0; i < tabs.length; i++) {
+            tabs[i].setBackground(i == sub ? ui.shapeBg(Ui.C_CARD_SEL, Ui.C_OUTLINE_SEL, 10) : null);
+            tabs[i].setTextColor(i == sub ? Ui.C_TEXT : Ui.C_MUTED);
+        }
+        if (sub == 0) monitor.onTabShown();
+        else {
             monitor.clearAnalysisNotice();
             analizarUltima();
         }
@@ -517,8 +545,8 @@ public class MainActivity extends Activity {
                 escalaActiva = escalaEfectiva(fp, activeGame, activePreset);
                 wizard.setProfile(fp, activeGame);
                 rebuildDevice();
-                rebuildGames();
-                estado.resetRows();
+                rebuildOptimizar();
+                optimizar.resetRows();
                 tick();
                 syncPerfilService();
                 wizard.onProfileLoaded();
@@ -607,7 +635,7 @@ public class MainActivity extends Activity {
         if (ready && !lastReady && !loading) loadProfile();
         if (!ready && lastReady) {
             lastReady = false;
-            estado.resetRows();
+            optimizar.resetRows();
         }
         lastReady = ready;
 
@@ -628,7 +656,7 @@ public class MainActivity extends Activity {
                 final List<Cat.Check> fc = checks;
                 runOnUiThread(() -> {
                     evalBusy = false;
-                    if (!destroyed && fc != null) estado.showChecks(fc);
+                    if (!destroyed && fc != null) optimizar.showChecks(fc);
                 });
             });
         }
@@ -705,7 +733,7 @@ public class MainActivity extends Activity {
             Toast.makeText(this, R.string.toast_apply_fail, Toast.LENGTH_SHORT).show();
             return;
         }
-        final boolean turnOff = estado.isDndOn();
+        final boolean turnOff = optimizar.isDndOn();
         beginActionLoading(getString(R.string.loading_dnd));
         runBg(() -> {
             final boolean ok = Sh.exec(turnOff ? "cmd notification set_dnd off" : "cmd notification set_dnd priority").ok();
@@ -776,8 +804,7 @@ public class MainActivity extends Activity {
                 endActionLoading();
                 analisis.setActionEnabled(true);
                 analisis.hideAction();
-                estado.resetRows();
-                rebuildGames();
+                rebuildOptimizar();
                 if (ok) syncPerfilService();
                 Toast.makeText(this, ok ? R.string.an_applied : R.string.err_apply_fail, Toast.LENGTH_LONG).show();
                 tick();
@@ -785,24 +812,11 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ---------- juegos / perfil ----------
+    // ---------- optimizar / perfil ----------
 
-    private void rebuildGames() {
-        juegos.rebuild(games, activeGame, dp, activePreset, escalaActiva);
-        updateApplyHint();
-    }
-
-    private void selectGame(String pkg) {
-        activeGame = pkg;
-        prefs.edit().putString("activeGame", pkg).apply();
-        activePreset = prefs.getInt("preset:" + pkg, 60);
-        if (!Cat.presetSoportado(dp, activePreset)) activePreset = 60;
-        escalaActiva = escalaEfectiva(dp, pkg, activePreset);
-        monitor.invalidateSample();
-        rebuildGames();
-        estado.resetRows();
-        tick();
-        monitor.updateState();
+    private void rebuildOptimizar() {
+        optimizar.renderProfiles(dp, findGame(activeGame), activePreset, escalaActiva);
+        updateProfileUi();
     }
 
     private boolean esPendiente() {
@@ -813,23 +827,24 @@ public class MainActivity extends Activity {
     }
 
     private void updateProfileUi() {
-        if (estado == null) return;
+        if (optimizar == null) return;
         boolean applied = prefs.getBoolean("applied", false);
         Juegos.Juego g = findGame(activeGame);
+        boolean hayJuego = !activeGame.isEmpty();
+        String label = g != null ? g.label : (Juegos.WILD_RIFT.equals(activeGame) ? "Wild Rift" : activeGame);
         String title;
-        if (activeGame.isEmpty()) title = getString(R.string.profile_no_game);
-        else title = getString(Cat.presetNombreRes(activePreset)) + " \u00b7 " + (g != null ? g.label : activeGame);
-        boolean pendiente = activeGame.isEmpty() || esPendiente();
+        if (!hayJuego) title = getString(R.string.profile_no_game);
+        else title = getString(Cat.presetNombreRes(activePreset)) + " \u00b7 " + label;
+        boolean pendiente = !hayJuego || esPendiente();
         String state = getString(pendiente ? R.string.profile_pending : R.string.profile_applied);
         int stateColor = pendiente ? Ui.C_AMBER : Ui.C_ACCENT;
-        String applyLabel = getString(applied ? R.string.btn_reapply : R.string.btn_apply_changes);
+        String applyLabel = getString(applied && !pendiente ? R.string.btn_reapply : R.string.btn_apply_changes);
         boolean showRestore = applied || tieneBackups();
-        estado.updateProfile(title, state, stateColor, applyLabel, showRestore);
+        optimizar.updateProfile(title, state, stateColor, applyLabel, showRestore);
     }
 
     private void updateApplyHint() {
         updateProfileUi();
-        juegos.updateHint(findGame(activeGame) != null, esPendiente());
     }
 
     // ---------- equipo / acciones ----------
@@ -857,8 +872,7 @@ public class MainActivity extends Activity {
     }
 
     private void doApply() {
-        estado.setApplyEnabled(false);
-        juegos.setApplyEnabled(false);
+        optimizar.setApplyEnabled(false);
         beginActionLoading(getString(R.string.loading_apply));
         final DeviceProfile fdp = dp;
         final String fg = activeGame;
@@ -872,11 +886,10 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (destroyed) return;
                 endActionLoading();
-                estado.setApplyEnabled(true);
-                juegos.setApplyEnabled(true);
+                optimizar.setApplyEnabled(true);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
                 if (ok) {
-                    rebuildGames();
+                    rebuildOptimizar();
                     syncPerfilService();
                 }
                 tick();
@@ -899,7 +912,7 @@ public class MainActivity extends Activity {
     }
 
     private void doRestore() {
-        estado.setRestoreEnabled(false);
+        optimizar.setRestoreEnabled(false);
         beginActionLoading(getString(R.string.loading_restore));
         runBg(() -> {
             final boolean ok = Cat.restaurar(this);
@@ -907,12 +920,12 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (destroyed) return;
                 endActionLoading();
-                estado.setRestoreEnabled(true);
+                optimizar.setRestoreEnabled(true);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
                 Diag.log(this, "accion", "restaurar ok=" + ok);
                 if (ok) {
                     PerfilService.stop(this);
-                    rebuildGames();
+                    rebuildOptimizar();
                 }
                 tick();
             });
@@ -934,7 +947,7 @@ public class MainActivity extends Activity {
 
     private void finishWizard(int tabIdx) {
         prefs.edit().putBoolean("wizard_done", true).apply();
-        showMain(tabIdx);
+        showMain(0);
     }
 
     // ---------- instalador de Shizuku incluido ----------
@@ -1125,10 +1138,10 @@ public class MainActivity extends Activity {
         escalaActiva = 0.70f;
         games = new ArrayList<>();
         dp = null;
-        estado.resetRows();
+        optimizar.resetRows();
         monitor.reset();
         analisis.reset();
-        juegos.rebuild(games, activeGame, null, activePreset, escalaActiva);
+        optimizar.renderProfiles(null, null, activePreset, escalaActiva);
         equipo.rebuild(null, 0, ui.versionInstalada());
         monitor.updateState();
         updateProfileUi();

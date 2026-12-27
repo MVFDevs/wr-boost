@@ -146,6 +146,13 @@ final class Ui {
         return g;
     }
 
+    GradientDrawable circleBg(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        return g;
+    }
+
     Drawable rowPressBg() {
         return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, shapeBg(Color.WHITE, 0, 10));
     }
@@ -305,19 +312,23 @@ final class Ui {
         if (arr == null) return;
         ImageView icon = (ImageView) arr[0];
         TextView value = (TextView) arr[1];
-        int res, color;
-        if (state == ST_OK) {
-            res = R.drawable.ic_check;
-            color = C_GREEN;
-        } else if (state == ST_BAD) {
-            res = R.drawable.ic_close;
-            color = C_RED;
-        } else {
-            res = R.drawable.ic_dot;
-            color = C_MUTED;
+        Object tag = icon.getTag();
+        if (tag == null || (Integer) tag != state) {
+            int res, color;
+            if (state == ST_OK) {
+                res = R.drawable.ic_check;
+                color = C_GREEN;
+            } else if (state == ST_BAD) {
+                res = R.drawable.ic_close;
+                color = C_RED;
+            } else {
+                res = R.drawable.ic_dot;
+                color = C_MUTED;
+            }
+            icon.setImageResource(res);
+            icon.setColorFilter(color);
+            icon.setTag(state);
         }
-        icon.setImageResource(res);
-        icon.setColorFilter(color);
         setTxt(value, valueText);
     }
 

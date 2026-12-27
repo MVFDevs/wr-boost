@@ -22,8 +22,6 @@
     <string name="toggle_off">Off</string>
     <string name="equipo_need_shizuku">Connect Shizuku to see this device\'s details and capabilities</string>
     <string name="an_go_monitor">Open Monitor</string>
-    <string name="tab_status">Status</string>
-    <string name="tab_games">Games</string>
     <string name="tab_device">Device</string>
 
     <string name="shizuku_ok">Shizuku: connected (can read and apply everything)</string>
@@ -34,7 +32,6 @@
     <string name="btn_restore">Restore all</string>
 
     <string name="section_status">Status</string>
-    <string name="section_games">Compatible game</string>
     <string name="section_presets">Profile for %1$s</string>
     <string name="section_device">Device &amp; capabilities</string>
     <string name="no_games">Wild Rift (com.riotgames.league.wildrift) is not installed on this device</string>
@@ -46,9 +43,6 @@
     <string name="preset_unsupported">Not supported by panel (%1$d Hz max)</string>
     <string name="note_preset_start">The preset is a starting point; validate it by measuring a real match</string>
     <string name="scale_title">Resolution scale</string>
-    <string name="btn_apply_now">Apply now</string>
-    <string name="apply_hint_pending">Unapplied changes: tap "Apply now" to apply them</string>
-    <string name="apply_hint_ok">Profile applied to Wild Rift</string>
     <string name="scale_value">%1$s · %2$d %%</string>
     <string name="scale_range">Valid system range: %1$s to %2$s (step %3$s)</string>
     <string name="note_ingame">On this device FPS and graphics settings are changed inside the game; the app only applies system settings</string>
@@ -118,8 +112,10 @@
     <string name="skin_aosp">Generic Android</string>
     <string name="none_dash">—</string>
 
+    <string name="tab_optimize">Optimize</string>
     <string name="tab_monitor">Monitor</string>
-    <string name="tab_analysis">Analysis</string>
+    <string name="mon_live_tab">Live</string>
+    <string name="mon_analysis_tab">Analysis</string>
     <string name="section_analysis">Last recording analysis</string>
     <string name="an_recs">Recommendations</string>
     <string name="an_none">No monitor recordings yet. Record a match from the Monitor tab → Start recording.</string>
@@ -247,7 +243,6 @@
     <string name="wiz_done_title">All set</string>
     <string name="wiz_done_body">You can now optimize Wild Rift and your phone from the tabs:\n\n• Games: pick a profile and scale, then tap \"Apply now\".\n• Status: see what is applied, close background apps or enable Do Not Disturb.\n• Device: device info, capabilities and debloat.\n• Monitor and Analysis: record a match and get recommendations.\n\nYou can replay this guide from Device → \"Replay guide\".</string>
     <string name="wiz_done_go">Start optimizing</string>
-    <string name="wiz_done_status">View status</string>
     <string name="wiz_reopen">Replay guide</string>
     <string name="debloat_btn">Debloat (optional apps)</string>
     <string name="debloat_loading">Looking for optional apps…</string>
