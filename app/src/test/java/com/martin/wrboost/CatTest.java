@@ -56,6 +56,45 @@ public class CatTest {
     }
 
     @Test
+    public void readCommandOnlyQueriesOplusSettingsOnOplus() {
+        DeviceProfile xiaomi = new DeviceProfile();
+        xiaomi.oem = "XIAOMI";
+        xiaomi.sdk = 36;
+        String cmdX = Cat.cmdLectura("com.riotgames.league.wildrift", xiaomi);
+        assertFalse(cmdX.contains("assistant_space_enable"));
+        assertFalse(cmdX.contains("oplus.game.assistant"));
+        assertFalse(cmdX.contains("high_performance_mode_on"));
+
+        DeviceProfile oplus = new DeviceProfile();
+        oplus.oem = "OPLUS";
+        oplus.sdk = 36;
+        String cmdO = Cat.cmdLectura("com.riotgames.league.wildrift", oplus);
+        assertTrue(cmdO.contains("assistant_space_enable"));
+        assertTrue(cmdO.contains("oplus.game.assistant.esports_network_enhancement_switch"));
+        assertTrue(cmdO.contains("high_performance_mode_on"));
+    }
+
+    @Test
+    public void readCommandSkipsUnsupportedCapabilities() {
+        DeviceProfile moto = new DeviceProfile();
+        moto.oem = "AOSP";
+        moto.sdk = 30;
+        moto.matchContent = false;
+        moto.cmdGame = false;
+        String cmd = Cat.cmdLectura("com.riotgames.league.wildrift", moto);
+        assertFalse(cmd.contains("get-match-content-frame-rate-pref"));
+        assertFalse(cmd.contains("cmd game list-modes"));
+        assertFalse(cmd.contains("cmd game list-configs"));
+        assertTrue(cmd.contains("min_refresh_rate"));
+        assertTrue(cmd.contains("zen_mode"));
+
+        DeviceProfile old = new DeviceProfile();
+        old.oem = "AOSP";
+        old.sdk = 29;
+        assertFalse(Cat.cmdLectura("", old).contains("min_refresh_rate"));
+    }
+
+    @Test
     public void refreshOpsBouncesThroughZeroBeforeTarget() {
         String ops = Cat.refreshOps(90);
         int min0 = ops.indexOf("settings put system min_refresh_rate 0.0 || fail=1;");

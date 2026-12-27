@@ -105,7 +105,17 @@ final class Cat {
         sb.append("echo ").append(k).append("=\"$(").append(cmd).append(" | tr -d '\\r')\"\n");
     }
 
+    private static boolean esOplus(DeviceProfile dp) {
+        return dp != null && "OPLUS".equals(dp.oem);
+    }
+
+    // Version sin perfil: lee todo (util para pruebas); la app usa la version con DeviceProfile.
     static String cmdLectura(String pkg) {
+        return cmdLectura(pkg, null);
+    }
+
+    // Solo consulta en el equipo lo que existe en su OEM/API/capacidades; no busca ajustes Oplus en otras marcas.
+    static String cmdLectura(String pkg, DeviceProfile dp) {
         StringBuilder sb = new StringBuilder();
         line(sb, "wifi", "settings get global wifi_scan_always_enabled");
         line(sb, "ble", "settings get global ble_scan_always_enabled");
@@ -114,14 +124,20 @@ final class Cat {
         line(sb, "wanim", "settings get global window_animation_scale");
         line(sb, "tanim", "settings get global transition_animation_scale");
         line(sb, "aanim", "settings get global animator_duration_scale");
-        line(sb, "min", "settings get system min_refresh_rate");
-        line(sb, "peak", "settings get system peak_refresh_rate");
-        line(sb, "match", "cmd display get-match-content-frame-rate-pref 2>/dev/null");
-        line(sb, "shelf", "settings get global assistant_space_enable");
-        line(sb, "net", "settings get global oplus.game.assistant.esports_network_enhancement_switch");
-        line(sb, "hp", "settings get system high_performance_mode_on");
+        if (dp == null || dp.sdk >= 30) {
+            line(sb, "min", "settings get system min_refresh_rate");
+            line(sb, "peak", "settings get system peak_refresh_rate");
+        }
+        if (dp == null || dp.matchContent) {
+            line(sb, "match", "cmd display get-match-content-frame-rate-pref 2>/dev/null");
+        }
+        if (dp == null || esOplus(dp)) {
+            line(sb, "shelf", "settings get global assistant_space_enable");
+            line(sb, "net", "settings get global oplus.game.assistant.esports_network_enhancement_switch");
+            line(sb, "hp", "settings get system high_performance_mode_on");
+        }
         line(sb, "zen", "settings get global zen_mode");
-        if (pkg != null && !pkg.isEmpty()) {
+        if (pkg != null && !pkg.isEmpty() && (dp == null || dp.cmdGame)) {
             line(sb, "modes", "cmd game list-modes " + pkg + " 2>/dev/null | grep -m1 'current mode'");
             line(sb, "cfg", "cmd game list-configs " + pkg + " 2>/dev/null | grep -m1 'Scaling'");
         }
@@ -154,7 +170,7 @@ final class Cat {
             list.add(new Check("wait", c.getString(R.string.row_wait), c.getString(R.string.none_dash), INFO));
             return list;
         }
-        String raw = Sh.shell(cmdLectura(pkg));
+        String raw = Sh.shell(cmdLectura(pkg, dp));
         if (raw == null) {
             list.add(new Check("wait", c.getString(R.string.row_wait), c.getString(R.string.none_dash), INFO));
             return list;
@@ -196,7 +212,7 @@ final class Cat {
             list.add(new Check("refresh", c.getString(R.string.row_refresh), refVal, refOk ? OK : BAD));
         }
 
-        if ("OPLUS".equals(dp.oem)) {
+        if (esOplus(dp)) {
             boolean shelfOk = "0".equals(v.get("shelf"));
             list.add(new Check("shelf", c.getString(R.string.row_shelf),
                     shelfOk ? c.getString(R.string.val_off) : c.getString(R.string.val_on), shelfOk ? OK : BAD));
