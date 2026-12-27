@@ -55,7 +55,7 @@ public class PerfilService extends Service {
                 + "case \"$top\" in *" + pkg + "*) ;; *) exit 0;; esac; "
                 + "cmd game list-modes " + pkg + " 2>/dev/null | grep -q 'current mode: custom' && exit 0; "
                 + "cmd game set --fps " + preset + " --downscale " + scale + " " + pkg + " >/dev/null 2>&1; "
-                + "cmd game mode custom " + pkg + " >/dev/null 2>&1; exit 0";
+                + "cmd game mode custom " + pkg + " >/dev/null 2>&1; echo REAPLICADO; exit 0";
     }
 
     @Override
@@ -86,6 +86,7 @@ public class PerfilService extends Service {
                 final int myRun = runSeq.incrementAndGet();
                 worker = new Thread(() -> loop(myRun), "wrboost-perfil");
                 worker.start();
+                Diag.log(this, "perfil", "servicio iniciado");
             }
         }
         return START_STICKY;
@@ -116,7 +117,13 @@ public class PerfilService extends Service {
         int preset = prefs.getInt("lastPreset", 60);
         float escala = prefs.getFloat("lastScale", Cat.escala(preset));
         String cmd = enforceCmd(pkg, preset, escala);
-        if (cmd != null) Sh.exec(cmd, 4000);
+        if (cmd == null) return;
+        Sh.Result r = Sh.exec(cmd, 4000);
+        if (r.out.contains("REAPLICADO")) {
+            Diag.log(this, "perfil", "reaplicado pkg=" + pkg + " preset=" + preset + " escala=" + Cat.fmtDownscale(escala));
+        } else if (r.code == -2) {
+            Diag.log(this, "perfil", "timeout al reaplicar pkg=" + pkg);
+        }
     }
 
     private void crearCanal() {
@@ -152,6 +159,7 @@ public class PerfilService extends Service {
     @Override
     public void onDestroy() {
         synchronized (stateLock) {
+            if (running) Diag.log(this, "perfil", "servicio detenido");
             running = false;
             runSeq.incrementAndGet();
         }

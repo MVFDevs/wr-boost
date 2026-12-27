@@ -424,18 +424,30 @@ final class Cat {
     }
 
     static boolean aplicar(Context c, DeviceProfile dp, String pkg, int preset, float escalaObj) {
-        if (!Sh.ready() || dp == null) return false;
+        if (!Sh.ready() || dp == null) {
+            Diag.log(c, "aplicar", "omitido: shizuku_listo=" + Sh.ready() + " perfil=" + (dp != null));
+            return false;
+        }
         SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (!respaldar(prefs, dp, pkg)) return false;
+        if (!respaldar(prefs, dp, pkg)) {
+            Diag.log(c, "aplicar", "fallo el respaldo de valores originales pkg=" + pkg);
+            return false;
+        }
         StringBuilder body = new StringBuilder(sistemaOps(dp, preset));
         if ((dp.cmdGame || dp.cmdGameInterventions) && pkg != null && !pkg.isEmpty()) {
             body.append(juegoOps(pkg, preset, dp, escalaObj));
         }
+        Diag.log(c, "aplicar", "pkg=" + pkg + " preset=" + preset + " escala=" + fmtDownscale(escalaObj)
+                + " oem=" + dp.oem + " cmdGame=" + dp.cmdGame);
         Sh.Result r = Sh.exec(checkedWrap(body.toString()));
-        if (!r.ok()) return false;
+        if (!r.ok()) {
+            Diag.log(c, "aplicar", "fallo rc=" + r.code + " err=" + r.err);
+            return false;
+        }
         prefs.edit().putBoolean("applied", true).putInt("lastPreset", preset)
                 .putFloat("lastScale", escalaObj)
                 .putString("lastGame", pkg == null ? "" : pkg).apply();
+        Diag.log(c, "aplicar", "ok");
         return true;
     }
 
@@ -493,20 +505,32 @@ final class Cat {
     }
 
     static boolean restaurar(Context c) {
-        if (!Sh.ready()) return false;
+        if (!Sh.ready()) {
+            Diag.log(c, "restaurar", "omitido: Shizuku no listo");
+            return false;
+        }
         SharedPreferences prefs = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         RestaurarPlan plan = planRestaurar(prefs.getAll());
+        Diag.log(c, "restaurar", "inicio paquetes_debloat=" + plan.pkgPkgs.size()
+                + " copias=" + (plan.cmd.length() > "fail=0; exit $fail".length()));
         Sh.Result r = Sh.exec(plan.cmd);
-        if (!r.ok()) return false;
+        if (!r.ok()) {
+            Diag.log(c, "restaurar", "ajustes/juego rc=" + r.code + " err=" + r.err);
+            return false;
+        }
         if (!plan.pkgPkgs.isEmpty()) {
             int enabled = Debloat.habilitar(c, plan.pkgPkgs);
-            if (enabled != plan.pkgPkgs.size()) return false;
+            if (enabled != plan.pkgPkgs.size()) {
+                Diag.log(c, "restaurar", "debloat " + enabled + "/" + plan.pkgPkgs.size() + " pkgs=" + plan.pkgPkgs);
+                return false;
+            }
         }
         SharedPreferences.Editor ed = prefs.edit().putBoolean("applied", false);
         for (String k : new ArrayList<>(prefs.getAll().keySet())) {
             if (k.startsWith("bk:")) ed.remove(k);
         }
         ed.apply();
+        Diag.log(c, "restaurar", "ok");
         return true;
     }
 }

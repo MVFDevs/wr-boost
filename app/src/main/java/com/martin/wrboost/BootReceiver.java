@@ -13,7 +13,12 @@ public class BootReceiver extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 SharedPreferences prefs = c.getSharedPreferences(Cat.PREFS, Context.MODE_PRIVATE);
-                if (!prefs.getBoolean("applied", false) || !Sh.ready()) return;
+                boolean applied = prefs.getBoolean("applied", false);
+                if (!applied) return;
+                if (!Sh.ready()) {
+                    Diag.log(c, "boot", "perfil aplicado pero Shizuku no listo; no se reaplica");
+                    return;
+                }
                 String pkg = prefs.getString("lastGame", "");
                 int preset = prefs.getInt("lastPreset", 60);
                 float escala = prefs.getFloat("scale:" + pkg, Cat.escala(preset));

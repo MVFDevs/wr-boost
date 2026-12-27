@@ -16,12 +16,13 @@ final class Sh {
     private static final long DEFAULT_TIMEOUT_MS = 15000;
 
     static final class Result {
-        final String out;
+        final String out, err;
         final int code;
 
-        Result(String out, int code) {
+        Result(String out, int code, String err) {
             this.out = out;
             this.code = code;
+            this.err = err == null ? "" : err;
         }
 
         boolean ok() {
@@ -51,18 +52,22 @@ final class Sh {
         return exec(cmd, DEFAULT_TIMEOUT_MS);
     }
 
-    // Ejecuta sh -c con timeout, drena stderr y devuelve stdout + codigo de salida (-1 error, -2 timeout).
+    // Ejecuta sh -c con timeout, drena stdout/stderr y devuelve codigo de salida (-1 error, -2 timeout).
     static Result exec(String cmd, long timeoutMs) {
-        if (!ready()) return new Result("", -1);
+        if (!ready()) return new Result("", -1, "");
         IRemoteProcess p = null;
         try {
             IShizukuService service = IShizukuService.Stub.asInterface(Shizuku.getBinder());
             p = service.newProcess(new String[]{"sh", "-c", cmd}, null, null);
             final InputStream errIn = new FileInputStream(p.getErrorStream().getFileDescriptor());
+            final StringBuilder errSb = new StringBuilder(); // max 4 KB para diagnostico
             Thread errThread = new Thread(() -> {
                 byte[] buf = new byte[1024];
                 try {
-                    while (errIn.read(buf) >= 0) {}
+                    int r;
+                    while ((r = errIn.read(buf)) >= 0) {
+                        if (errSb.length() < 4096) errSb.append(new String(buf, 0, r, StandardCharsets.UTF_8));
+                    }
                 } catch (Throwable ignored) {
                 } finally {
                     try {
@@ -104,17 +109,18 @@ final class Sh {
                 } catch (Throwable ignored) {}
                 outThread.join(300);
                 errThread.join(300);
-                return new Result("", -2);
+                return new Result("", -2, errSb.toString());
             }
             outThread.join(1500);
-            return new Result(sb.toString(), code);
+            errThread.join(300);
+            return new Result(sb.toString(), code, errSb.toString());
         } catch (Throwable t) {
             if (p != null) {
                 try {
                     p.destroy();
                 } catch (Throwable ignored) {}
             }
-            return new Result("", -1);
+            return new Result("", -1, "");
         }
     }
 

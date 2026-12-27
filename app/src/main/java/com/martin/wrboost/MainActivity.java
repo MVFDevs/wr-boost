@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -135,6 +137,8 @@ public class MainActivity extends Activity {
             int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             boolean shizuku = KIND_SHIZUKU.equals(intent.getStringExtra(EXTRA_INSTALL_KIND));
             int failMsg = shizuku ? R.string.shizuku_install_fail : R.string.update_install_fail;
+            Diag.log(MainActivity.this, "instalar", (shizuku ? "shizuku" : "update") + " status=" + status
+                    + " msg=" + intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (confirm != null) {
@@ -655,7 +659,9 @@ public class MainActivity extends Activity {
             try {
                 p = DeviceProfile.load(this);
                 js = Juegos.listar(this);
-            } catch (Throwable ignored) {}
+            } catch (Throwable t) {
+                Diag.log(this, "equipo", "loadProfile fallo: " + t);
+            }
             final DeviceProfile fp = p;
             final List<Juegos.Juego> fjs = js;
             runOnUiThread(() -> {
@@ -1500,6 +1506,38 @@ public class MainActivity extends Activity {
         Button btnAbout = buttonSmall(getString(R.string.dev_about));
         btnAbout.setOnClickListener(v -> showAboutDialog());
         deviceBox.addView(btnAbout, lpBtn(dp(10)));
+        Button btnDiag = buttonSmall(getString(R.string.dev_diag));
+        btnDiag.setOnClickListener(v -> showDiagDialog());
+        deviceBox.addView(btnDiag, lpBtn(dp(10)));
+    }
+
+    private void showDiagDialog() {
+        final String log = Diag.leer(this);
+        TextView tv = text(log.isEmpty() ? getString(R.string.diag_empty) : log, C_TEXT, 12, false);
+        tv.setTypeface(Typeface.MONOSPACE);
+        tv.setTextIsSelectable(true);
+        tv.setLineSpacing(0, 1.1f);
+        tv.setPadding(dp(20), dp(8), dp(20), dp(4));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(tv);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.diag_title)
+                .setView(sv)
+                .setPositiveButton(R.string.diag_copy, (d, w) -> {
+                    try {
+                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("WR Boost log", log));
+                        Toast.makeText(this, R.string.diag_copied, Toast.LENGTH_SHORT).show();
+                    } catch (Throwable t) {
+                        Toast.makeText(this, R.string.toast_action_fail, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNeutralButton(R.string.diag_clear, (d, w) -> {
+                    Diag.limpiar(this);
+                    Toast.makeText(this, R.string.diag_cleared, Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(R.string.diag_close, null)
+                .show();
     }
 
     private void showAboutDialog() {
@@ -1578,6 +1616,7 @@ public class MainActivity extends Activity {
     private void confirmApply() {
         if (dp == null) return;
         if (!Sh.ready()) {
+            Diag.log(this, "accion", "aplicar omitido: Shizuku no listo");
             Toast.makeText(this, R.string.toast_apply_fail, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -1620,6 +1659,7 @@ public class MainActivity extends Activity {
 
     private void confirmRestore() {
         if (!Sh.ready()) {
+            Diag.log(this, "accion", "restaurar omitido: Shizuku no listo");
             Toast.makeText(this, R.string.toast_restore_fail, Toast.LENGTH_SHORT).show();
             return;
         }
@@ -1642,6 +1682,7 @@ public class MainActivity extends Activity {
                 endActionLoading();
                 btnRestore.setEnabled(true);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+                Diag.log(this, "accion", "restaurar ok=" + ok);
                 if (ok) {
                     PerfilService.stop(this);
                     rebuildGames();
@@ -1873,28 +1914,34 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
                 Toast.makeText(this, R.string.update_permission_msg, Toast.LENGTH_LONG).show();
             } catch (Throwable t) {
+                Diag.log(this, "shizuku", "no se pudo abrir permiso apps desconocidas: " + t);
                 Toast.makeText(this, R.string.shizuku_install_fail, Toast.LENGTH_SHORT).show();
             }
             return;
         }
+        Diag.log(this, "shizuku", "instalando APK incluido");
         beginActionLoading(getString(R.string.loading_shizuku));
         new Thread(() -> {
             final File out = new File(getCacheDir(), "shizuku.apk");
             boolean ok = false;
             try (InputStream in = getAssets().open(SHIZUKU_ASSET)) {
                 ok = Update.copyVerified(in, out, SHIZUKU_SHA256);
-            } catch (Throwable ignored) {}
+            } catch (Throwable t) {
+                Diag.log(this, "shizuku", "no se pudo leer asset: " + t);
+            }
             final boolean fok = ok;
             runOnUiThread(() -> {
                 if (destroyed) return;
                 endActionLoading();
                 if (!fok) {
+                    Diag.log(this, "shizuku", "fallo copia/verificacion SHA-256");
                     Toast.makeText(this, R.string.shizuku_install_fail, Toast.LENGTH_LONG).show();
                     return;
                 }
                 try {
                     installApk(out, SHIZUKU_PKG, KIND_SHIZUKU);
                 } catch (Throwable t) {
+                    Diag.log(this, "shizuku", "fallo PackageInstaller: " + t);
                     Toast.makeText(this, R.string.shizuku_install_fail, Toast.LENGTH_LONG).show();
                 }
             });
@@ -2091,6 +2138,7 @@ public class MainActivity extends Activity {
         runBg(() -> {
             final boolean ok = !restore || Cat.restaurar(this);
             if (!ok) {
+                Diag.log(this, "reinicio", "restaurar fallo; no se reinicia");
                 runOnUiThread(() -> {
                     if (destroyed) return;
                     endActionLoading();
@@ -2209,6 +2257,7 @@ public class MainActivity extends Activity {
                 if (btnCheckUpdate != null) btnCheckUpdate.setEnabled(true);
                 if (destroyed) return;
                 if (result.error != UPDATE_OK || result.info == null) {
+                    Diag.log(this, "update", "consulta fallo error=" + result.error + " manual=" + manual);
                     if (manual) {
                         int msg = result.error == UPDATE_NO_ASSET ? R.string.update_error_asset : R.string.update_error;
                         Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
@@ -2221,6 +2270,7 @@ public class MainActivity extends Activity {
                     return;
                 }
                 if (!manual && info.tag.equals(prefs.getString("last_update_notified", ""))) return;
+                Diag.log(this, "update", "nueva version " + info.tag + " (actual " + actual + ")");
                 prefs.edit().putString("last_update_notified", info.tag).apply();
                 showUpdateDialog(info, actual);
             });
@@ -2261,12 +2311,15 @@ public class MainActivity extends Activity {
                 if (destroyed) return;
                 endActionLoading();
                 if (!ok) {
+                    Diag.log(this, "update", "descarga fallo url=" + apkUrl);
                     Toast.makeText(this, R.string.update_download_fail, Toast.LENGTH_LONG).show();
                     return;
                 }
+                Diag.log(this, "update", "descarga ok, lanzando PackageInstaller");
                 try {
                     installApk(out, getPackageName(), KIND_UPDATE);
                 } catch (Throwable t) {
+                    Diag.log(this, "update", "PackageInstaller fallo: " + t);
                     Toast.makeText(this, R.string.update_install_fail, Toast.LENGTH_LONG).show();
                 }
             });

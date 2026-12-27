@@ -120,23 +120,35 @@ final class Debloat {
 
     // Deshabilita/habilita solo paquetes validos y no criticos; verifica con "pm list packages -d".
     private static int ejecutar(Context c, List<String> pkgs, boolean habilitar) {
-        if (!Sh.ready() || pkgs == null) return 0;
+        if (!Sh.ready() || pkgs == null) {
+            Diag.log(c, "debloat", (habilitar ? "habilitar" : "deshabilitar") + " omitido: Shizuku no listo");
+            return 0;
+        }
         Set<String> ok = new LinkedHashSet<>();
         for (String pkg : pkgs) if (pkg != null && !esCritico(pkg)) ok.add(pkg);
         if (ok.isEmpty()) return 0;
         Sh.Result res = Sh.exec(cmdPaquetes(ok, habilitar));
-        if (res.code == -1 || res.code == -2) return 0;
+        if (res.code == -1 || res.code == -2) {
+            Diag.log(c, "debloat", (habilitar ? "habilitar" : "deshabilitar") + " rc=" + res.code + " err=" + res.err);
+            return 0;
+        }
         Set<String> dis = parseDeshabilitados(res.out);
         SharedPreferences.Editor ed = c.getSharedPreferences(Cat.PREFS, Context.MODE_PRIVATE).edit();
         int n = 0;
+        StringBuilder fallidos = new StringBuilder();
         for (String pkg : ok) {
             if (habilitar ? !dis.contains(pkg) : dis.contains(pkg)) {
                 if (habilitar) ed.remove("bk:pkg:" + pkg);
                 else ed.putString("bk:pkg:" + pkg, "1");
                 n++;
+            } else {
+                if (fallidos.length() > 0) fallidos.append(',');
+                fallidos.append(pkg);
             }
         }
         ed.apply();
+        Diag.log(c, "debloat", (habilitar ? "habilitados " : "deshabilitados ") + n + "/" + ok.size()
+                + (fallidos.length() > 0 ? " fallaron=" + fallidos + " rc=" + res.code + " err=" + res.err : ""));
         return n;
     }
 }

@@ -287,6 +287,14 @@
 
     <!-- About and privacy -->
     <string name="dev_about">About WR Boost</string>
+    <string name="dev_diag">Diagnostic log</string>
+    <string name="diag_title">Diagnostic log</string>
+    <string name="diag_empty">No log entries yet. Apply or restore a profile and check back here.</string>
+    <string name="diag_copy">Copy</string>
+    <string name="diag_copied">Log copied</string>
+    <string name="diag_clear">Clear</string>
+    <string name="diag_cleared">Log cleared</string>
+    <string name="diag_close">Close</string>
     <string name="about_title">About WR Boost</string>
     <string name="about_body">WR Boost %1$s\n\nUnofficial project, not affiliated with Riot Games, OnePlus, Xiaomi, Motorola or the Shizuku team. Wild Rift is a trademark of Riot Games.\n\nMIT License · Copyright (c) 2026 Martín Vallejos (MVFDevs).\n\nOnly connects to api.github.com and github.com to check for and download updates; no telemetry or accounts.</string>
     <string name="about_link_repo">View repository on GitHub</string>
