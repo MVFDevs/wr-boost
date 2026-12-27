@@ -130,7 +130,15 @@ game_optimizer/
 │   ├─ PerfilService.java   servicio en primer plano (OPlus) que reaplica modo custom/fps/escala al abrir Wild Rift
 │   ├─ Analisis.java        análisis de la última grabación y recomendaciones
 │   ├─ BootReceiver.java    re-aplicar al reiniciar (si Shizuku ya está activo)
-│   └─ MainActivity.java    UI (wizard inicial + Estado / Juegos / Equipo / Monitor / Análisis) + permisos Shizuku
+│   ├─ Updater.java         actualizador GitHub Releases + PackageInstaller
+│   ├─ Ui.java              paleta, botones, tarjetas, filas e iconos compartidos
+│   ├─ EstadoPage.java      pestaña Estado (perfil, acciones, checks)
+│   ├─ JuegosPage.java      pestaña Juegos (preset, escala, aplicar)
+│   ├─ EquipoPage.java      pestaña Equipo (datos, herramientas, mantenimiento, diálogos)
+│   ├─ MonitorPage.java     pestaña Monitor + grabación/muestreo en segundo plano
+│   ├─ AnalisisPage.java    pestaña Análisis (estado vacío, resumen, recomendaciones)
+│   ├─ WizardPage.java      wizard inicial (intro, debloat, capacidades, listo)
+│   └─ MainActivity.java    coordinador (ciclo de vida, Shizuku, acciones, permisos)
 ├─ app/src/main/assets/
 │   ├─ shizuku.apk          APK oficial de Shizuku v13.6.0 (Apache-2.0, sin modificar)
 │   └─ shizuku_LICENSE.txt  licencia Apache 2.0 de Shizuku

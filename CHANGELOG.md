@@ -3,6 +3,20 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.5.1] - 2026-12-27
+
+### Changed
+- **Refactor interno en componentes sin cambios de comportamiento**: `MainActivity` pasó de ~2620 a ~1130 líneas y queda como coordinador (ciclo de vida, Shizuku, aplicar/restaurar, debloat, permisos). La UI y la lógica de pantalla se dividieron en clases con su propio estado y un `Listener`:
+  - `Ui`: paleta, botones, tarjetas, filas, iconos y formateo compartido.
+  - `EstadoPage`: tarjeta de perfil, acciones y checks en vivo.
+  - `JuegosPage`: juego, presets, barra de escala y aviso de aplicar.
+  - `EquipoPage`: datos, herramientas, mantenimiento y diálogos de diagnóstico/Acerca de/licencias.
+  - `MonitorPage`: vista de métricas + grabación en segundo plano, permisos de notificación y muestreo.
+  - `AnalisisPage`: estado vacío, resumen y recomendaciones aplicables.
+  - `WizardPage`: wizard inicial y modal de Shizuku.
+  - `Updater`: consulta de releases, descarga y `PackageInstaller` (compartido con el instalador de Shizuku).
+- Mismos textos, preferencias, ids y flujos; 23 pruebas JUnit en verde.
+
 ## [0.5.0] - 2026-12-27
 
 ### Changed
