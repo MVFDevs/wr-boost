@@ -134,7 +134,10 @@ final class OptimizarPage {
             LinearLayout row = ui.row();
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
-            row.setBackground(selected ? ui.ripple(0x22FFFFFF, Ui.C_CARD_SEL, 0, 10) : ui.rowPressBg());
+            // Sin radio propio: la tarjeta recorta la esquina y la fila queda continua con la siguiente.
+            row.setBackground(selected
+                    ? ui.ripple(0x22FFFFFF, Ui.C_CARD_SEL, 0, 0)
+                    : ui.ripple(0x22FFFFFF, 0, 0, 0));
             row.setEnabled(supported);
             row.setAlpha(supported ? 1f : 0.5f);
 
