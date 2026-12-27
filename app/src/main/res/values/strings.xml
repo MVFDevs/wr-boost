@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">WR Boost</string>
     <string name="title_app">WR Boost · Optimizador</string>
-    <string name="subtitle">Estado en vivo (se actualiza cada segundo)</string>
+    <string name="subtitle">Estado en vivo (se actualiza cada 2 segundos)</string>
     <string name="tab_status">Estado</string>
     <string name="tab_games">Juegos</string>
     <string name="tab_device">Equipo</string>
@@ -236,9 +236,13 @@
     <string name="wiz_shizuku_title">Shizuku no está conectado</string>
     <string name="wiz_shizuku_body">Sin Shizuku no podrás aplicar la mayoría de las optimizaciones, el debloat ni el monitor. Solo podrás ver el estado y la información del equipo.\n\nPuedes continuar y conectarlo más tarde.</string>
     <string name="wiz_shizuku_perm_body">Shizuku está conectado, pero la app no tiene permiso. Sin el permiso no podrás aplicar la mayoría de las optimizaciones, el debloat ni el monitor.\n\nAcepta el permiso que aparece en pantalla. Si no aparece, revisa que la Depuración inalámbrica (ADB) esté activa con la guía oficial.</string>
-    <string name="wiz_shizuku_not_installed">Shizuku no está instalado. ¿Quieres instalarlo desde Play Store?</string>
+    <string name="wiz_shizuku_not_installed">Shizuku no está instalado. Puedes instalarlo desde la app (incluye el APK oficial de Shizuku) o desde Play Store.</string>
     <string name="wiz_shizuku_installed_inactive">Shizuku está instalado, pero no está activo. Si la Depuración inalámbrica (ADB) no está activada, no podrás hacer mucho: actívala e inicia Shizuku siguiendo la guía oficial.</string>
-    <string name="wiz_link_install">Instalar Shizuku desde Play Store</string>
+    <string name="wiz_btn_install_shizuku">Instalar Shizuku</string>
+    <string name="wiz_link_install_store">Abrir Play Store (alternativa)</string>
+    <string name="shizuku_install_fail">No se pudo instalar Shizuku. Prueba desde Play Store.</string>
+    <string name="shizuku_installed_open">Shizuku instalado. Ábrelo para activarlo con la Depuración inalámbrica.</string>
+    <string name="loading_shizuku">Instalando Shizuku…</string>
     <string name="wiz_link_guide">Ver guía oficial para activar la Depuración inalámbrica</string>
     <string name="wiz_continue_anyway">Continuar de todos modos</string>
 
@@ -288,6 +292,9 @@
     <string name="about_body">WR Boost %1$s\n\nProyecto no oficial, sin afiliación con Riot Games, OnePlus, Xiaomi, Motorola ni el equipo de Shizuku. Wild Rift es una marca de Riot Games.\n\nLicencia MIT · Copyright (c) 2026 Martín Vallejos (MVFDevs).\n\nSolo se conecta a api.github.com y github.com para buscar y descargar actualizaciones; no tiene telemetría ni cuentas.</string>
     <string name="about_link_repo">Ver repositorio en GitHub</string>
     <string name="about_link_shizuku">Sitio oficial de Shizuku</string>
+    <string name="about_link_licenses">Licencias de terceros</string>
+    <string name="about_licenses_title">Licencias de terceros</string>
+    <string name="about_licenses_body">Shizuku © RikkaApps (https://github.com/RikkaApps/Shizuku) · Apache License 2.0\n\nEl instalador incluye el APK oficial de Shizuku v13.6.0 sin modificar ni re-firmar, con su licencia Apache 2.0:</string>
     <string name="update_auto_on">Aviso automático de actualizaciones: activado</string>
     <string name="update_auto_off">Aviso automático de actualizaciones: desactivado</string>
 </resources>

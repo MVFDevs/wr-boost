@@ -42,6 +42,10 @@ public class PerfilService extends Service {
         } catch (Throwable ignored) {}
     }
 
+    static boolean soportado(DeviceProfile dp) {
+        return dp != null && "OPLUS".equals(dp.oem) && dp.cmdGame;
+    }
+
     // Si el juego esta en primer plano y perdio el modo custom, lo reaplica con los fps/escala dados.
     static String enforceCmd(String pkg, int preset, float escala) {
         if (pkg == null || !pkg.matches("[A-Za-z0-9_.]+") || preset <= 0 || escala <= 0f) return null;

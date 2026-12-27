@@ -26,7 +26,7 @@ Funciona en **cualquier teléfono o tablet Android** (Android 8.0 o superior): l
 - **Muestra el estado en vivo**: qué ajustes están aplicados, qué falta y qué no está soportado en el equipo.
 - **Monitor de rendimiento**: FPS, frame pacing, GPU, temperaturas, PSS de Wild Rift, RAM libre y refresco activo, con grabación a CSV en segundo plano mientras juegas.
 - **Análisis y recomendaciones**: analiza la última grabación del monitor (FPS medio/mínimo, jank, GPU, térmico, temperaturas, RAM) y recomienda ajustes concretos (bajar/subir preset, bajar/subir escalado, cerrar apps de fondo) con un botón para aplicar la recomendación dentro de la app.
-- **Wizard inicial**: la primera vez que abres la app te guía por una introducción, el debloat opcional, las capacidades reales de tu equipo y te deja listo para optimizar Wild Rift. Si Shizuku no está listo, muestra un aviso con enlace a Play Store (si falta instalarlo) o a la guía oficial (si falta activar la depuración inalámbrica). Se puede repetir desde **Equipo → Repetir guía**.
+- **Wizard inicial**: la primera vez que abres la app te guía por una introducción, el debloat opcional, las capacidades reales de tu equipo y te deja listo para optimizar Wild Rift. Si Shizuku no está listo, muestra un aviso con **Instalar Shizuku** (incluye el APK oficial v13.6.0 con SHA-256 verificado, o Play Store como alternativa) o un enlace a la guía oficial si falta activar la depuración inalámbrica. Se puede repetir desde **Equipo → Repetir guía**.
 - **Debloat opcional y reversible**: deshabilita apps prescindibles de una lista curada y conservadora (solo las instaladas en tu equipo) para liberar recursos, con backup y reactivación con **Restaurar todo**. Si las apps principales del debloat ya están deshabilitadas, el paso lo indica con un aviso.
 - **Reversible**: guarda los valores originales y con **Restaurar todo** vuelve todo a como estaba. No desinstala nada ni toca paquetes críticos del sistema (no rompe llamadas, cámara, teclado, launcher, etc.).
 - **Reiniciar todo**: botón en la pantalla principal que restaura los ajustes originales, reactiva las apps deshabilitadas por el debloat, borra las preferencias de la app y vuelve al inicio del wizard.
@@ -64,7 +64,7 @@ Las capacidades detectadas se muestran en el paso correspondiente del wizard, co
 
 ## Instalación y uso
 
-1. Instalar **Shizuku** y **WR Boost**.
+1. Instalar **WR Boost** (si no tienes Shizuku, la guía ofrece instalarlo desde la propia app con el APK oficial incluido; también puedes instalarlo desde Play Store).
 2. En la tablet/teléfono: activar **Depuración inalámbrica**, abrir Shizuku y **Iniciar** (en Android 11+ con depuración inalámbrica; en equipos Xiaomi suele hacer falta activar también "Instalar vía USB" y "Depuración USB (ajustes de seguridad)").
 3. Abrir **WR Boost** → aceptar el permiso de Shizuku y seguir el wizard (intro → debloat opcional → capacidades del equipo → listo).
 4. En **Juegos** (solo Wild Rift) → elegir preset y, si aparece, mover la barra de escala de resolución.
@@ -91,6 +91,7 @@ Notas por OEM:
 - Antes de escribir se guarda el valor original; **Restaurar todo** lo devuelve.
 - El debloat es manual y opcional: solo paquetes de una lista curada, nunca críticos (lista negra hard-codeada); se deshabilitan con `pm disable-user` y se reactivan con **Restaurar todo**. No se desinstala nada.
 - No tiene telemetría, cuentas ni publicidad. Solo usa internet para consultar la última release en GitHub (`api.github.com` / `github.com`) y descargar el APK de actualización cuando el usuario lo acepta; el resto de la app funciona sin conexión. El aviso automático al abrir se puede desactivar en **Equipo**.
+- El instalador de Shizuku usa el APK oficial de Shizuku v13.6.0 (© RikkaApps, Apache License 2.0) incluido en `assets/shizuku.apk`, sin modificar ni re-firmar, y verifica su SHA-256 antes de instalarlo. La atribución y la licencia completa están en **Acerca de → Licencias de terceros**.
 - En equipos OPLUS, mientras el perfil está aplicado se muestra una notificación fija (*"WR Boost · Perfil activo"*) correspondiente al servicio en primer plano que reaplica el modo de juego si Game Space lo revierte; se detiene con **Restaurar todo** o al restaurar.
 - Los ajustes de FPS/escala/modo de juego dependen de que el equipo exponga `cmd game`; si no, se indica como no soportado.
 
@@ -128,6 +129,9 @@ game_optimizer/
 │   ├─ Analisis.java        análisis de la última grabación y recomendaciones
 │   ├─ BootReceiver.java    re-aplicar al reiniciar (si Shizuku ya está activo)
 │   └─ MainActivity.java    UI (wizard inicial + Estado / Juegos / Equipo / Monitor / Análisis) + permisos Shizuku
+├─ app/src/main/assets/
+│   ├─ shizuku.apk          APK oficial de Shizuku v13.6.0 (Apache-2.0, sin modificar)
+│   └─ shizuku_LICENSE.txt  licencia Apache 2.0 de Shizuku
 ├─ app/src/main/res/drawable/
 │   ├─ wrboost_logo.xml     logo propio de WR Boost (emblema + texto)
 │   ├─ wrboost_glyph.xml    emblema propio de WR Boost
@@ -176,5 +180,7 @@ sha256sum -c WRBoost-vX.Y.Z.apk.sha256
 ## Licencia
 
 MIT — ver [`LICENSE`](LICENSE). Copyright (c) 2026 Martín Vallejos (MVFDevs).
+
+Terceros: incluye el APK oficial de Shizuku v13.6.0 © RikkaApps bajo Apache License 2.0 (`app/src/main/assets/shizuku_LICENSE.txt`).
 
 La app se distribuye "tal cual", sin garantía; úsala bajo tu responsabilidad (modifica ajustes del sistema mediante Shizuku/ADB y es reversible con "Restaurar todo").

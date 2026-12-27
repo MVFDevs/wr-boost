@@ -63,10 +63,16 @@ public class MainActivity extends Activity {
     private static final int REQ_SHIZUKU = 4242;
     private static final int ST_OK = 0, ST_BAD = 1, ST_INFO = 2;
     private static final long MON_PERIOD_MS = 9000;
+    private static final long TICK_MS = 2000;
     private static final int WIZ_STEPS = 4;
     private static final String ACTION_INSTALL_RESULT = "com.martin.wrboost.action.INSTALL_RESULT";
     private static final String UPDATE_API = "https://api.github.com/repos/MVFDevs/wr-boost/releases/latest";
     private static final int UPDATE_OK = 0, UPDATE_NET = 1, UPDATE_NO_ASSET = 2;
+    private static final String SHIZUKU_PKG = "moe.shizuku.privileged.api";
+    private static final String SHIZUKU_ASSET = "shizuku.apk";
+    private static final String SHIZUKU_SHA256 = "6e273ab0e991c4e79bc8b1bbb9b9dd739ccac1a8712a541a214078886b7b790f";
+    private static final String EXTRA_INSTALL_KIND = "install_kind";
+    private static final String KIND_UPDATE = "update", KIND_SHIZUKU = "shizuku";
 
     private static final int C_BG = 0xFF0E1116;
     private static final int C_CARD = 0xFF161B22;
@@ -127,6 +133,8 @@ public class MainActivity extends Activity {
         @Override
         public void onReceive(Context context, Intent intent) {
             int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+            boolean shizuku = KIND_SHIZUKU.equals(intent.getStringExtra(EXTRA_INSTALL_KIND));
+            int failMsg = shizuku ? R.string.shizuku_install_fail : R.string.update_install_fail;
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (confirm != null) {
@@ -134,13 +142,18 @@ public class MainActivity extends Activity {
                         confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                         startActivity(confirm);
                     } catch (Throwable t) {
-                        Toast.makeText(MainActivity.this, R.string.update_install_fail, Toast.LENGTH_LONG).show();
+                        Toast.makeText(MainActivity.this, failMsg, Toast.LENGTH_LONG).show();
                     }
                 }
             } else if (status == PackageInstaller.STATUS_SUCCESS) {
-                Toast.makeText(MainActivity.this, R.string.update_installed, Toast.LENGTH_LONG).show();
+                if (shizuku) {
+                    Toast.makeText(MainActivity.this, R.string.shizuku_installed_open, Toast.LENGTH_LONG).show();
+                    openShizuku();
+                } else {
+                    Toast.makeText(MainActivity.this, R.string.update_installed, Toast.LENGTH_LONG).show();
+                }
             } else {
-                Toast.makeText(MainActivity.this, R.string.update_install_fail, Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, failMsg, Toast.LENGTH_LONG).show();
             }
         }
     };
@@ -164,7 +177,7 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             tick();
-            handler.postDelayed(this, 1000);
+            handler.postDelayed(this, TICK_MS);
         }
     };
 
@@ -402,10 +415,15 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         handler.post(ticker);
+        boolean canInstall = getPackageManager().canRequestPackageInstalls();
         String pendingUrl = prefs.getString("update_pending_url", "");
-        if (!pendingUrl.isEmpty() && Build.VERSION.SDK_INT >= 26 && getPackageManager().canRequestPackageInstalls()) {
+        if (!pendingUrl.isEmpty() && canInstall) {
             prefs.edit().remove("update_pending_url").apply();
             startUpdateDownload(pendingUrl);
+        }
+        if (prefs.getBoolean("shizuku_install_pending", false) && canInstall) {
+            prefs.edit().remove("shizuku_install_pending").apply();
+            installBundledShizuku();
         }
     }
 
@@ -669,7 +687,7 @@ public class MainActivity extends Activity {
 
     // En Oplus, Game Space revierte el modo custom al abrir el juego; el servicio lo reaplica.
     private void syncPerfilService() {
-        if (prefs.getBoolean("applied", false) && dp != null && "OPLUS".equals(dp.oem) && dp.cmdGame) {
+        if (prefs.getBoolean("applied", false) && PerfilService.soportado(dp)) {
             PerfilService.start(this);
         }
     }
@@ -1501,9 +1519,36 @@ public class MainActivity extends Activity {
         shizuku.setPadding(0, dp(8), 0, dp(4));
         shizuku.setOnClickListener(v -> openUrl("https://shizuku.rikka.app/"));
         box.addView(shizuku);
+        TextView licenses = text(getString(R.string.about_link_licenses), C_ACCENT, 14, true);
+        licenses.setPaintFlags(licenses.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        licenses.setPadding(0, dp(8), 0, dp(4));
+        licenses.setOnClickListener(v -> showLicensesDialog());
+        box.addView(licenses);
         new AlertDialog.Builder(this)
                 .setTitle(R.string.about_title)
                 .setView(box)
+                .setPositiveButton(R.string.cap_ok, null)
+                .show();
+    }
+
+    private void showLicensesDialog() {
+        StringBuilder sb = new StringBuilder(getString(R.string.about_licenses_body));
+        String license = "";
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(getAssets().open("shizuku_LICENSE.txt"), StandardCharsets.UTF_8))) {
+            StringBuilder tmp = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) tmp.append(line).append('\n');
+            license = tmp.toString().trim();
+        } catch (Throwable ignored) {}
+        if (!license.isEmpty()) sb.append("\n\n").append(license);
+        TextView tv = text(sb.toString(), C_TEXT, 12, false);
+        tv.setLineSpacing(0, 1.1f);
+        tv.setPadding(dp(20), dp(8), dp(20), dp(4));
+        ScrollView sv = new ScrollView(this);
+        sv.addView(tv);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.about_licenses_title)
+                .setView(sv)
                 .setPositiveButton(R.string.cap_ok, null)
                 .show();
     }
@@ -1786,7 +1831,7 @@ public class MainActivity extends Activity {
 
     private boolean isShizukuInstalled() {
         try {
-            getPackageManager().getPackageInfo("moe.shizuku.privileged.api", 0);
+            getPackageManager().getPackageInfo(SHIZUKU_PKG, 0);
             return true;
         } catch (Throwable t) {
             return false;
@@ -1809,7 +1854,54 @@ public class MainActivity extends Activity {
         }
     }
 
-    // Al comenzar la guia, avisa si Shizuku no esta listo y ofrece instalar o ver la guia oficial.
+    private void openShizuku() {
+        Intent i = getPackageManager().getLaunchIntentForPackage(SHIZUKU_PKG);
+        if (i != null) {
+            try {
+                startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                return;
+            } catch (Throwable ignored) {}
+        }
+        openPlayStore(SHIZUKU_PKG);
+    }
+
+    // Instala el APK oficial de Shizuku incluido en assets (sin modificar ni re-firmar).
+    private void installBundledShizuku() {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            prefs.edit().putBoolean("shizuku_install_pending", true).apply();
+            try {
+                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+                Toast.makeText(this, R.string.update_permission_msg, Toast.LENGTH_LONG).show();
+            } catch (Throwable t) {
+                Toast.makeText(this, R.string.shizuku_install_fail, Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
+        beginActionLoading(getString(R.string.loading_shizuku));
+        new Thread(() -> {
+            final File out = new File(getCacheDir(), "shizuku.apk");
+            boolean ok = false;
+            try (InputStream in = getAssets().open(SHIZUKU_ASSET)) {
+                ok = Update.copyVerified(in, out, SHIZUKU_SHA256);
+            } catch (Throwable ignored) {}
+            final boolean fok = ok;
+            runOnUiThread(() -> {
+                if (destroyed) return;
+                endActionLoading();
+                if (!fok) {
+                    Toast.makeText(this, R.string.shizuku_install_fail, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                try {
+                    installApk(out, SHIZUKU_PKG, KIND_SHIZUKU);
+                } catch (Throwable t) {
+                    Toast.makeText(this, R.string.shizuku_install_fail, Toast.LENGTH_LONG).show();
+                }
+            });
+        }, "wrboost-shizuku-install").start();
+    }
+
+    // Al comenzar la guia, avisa si Shizuku no esta listo y ofrece instalarlo o ver la guia oficial.
     private void wizStartClicked() {
         if (Sh.ready()) {
             wizardStep = 1;
@@ -1832,15 +1924,27 @@ public class MainActivity extends Activity {
         TextView body = text(msg, C_TEXT, 14, false);
         body.setLineSpacing(0, 1.15f);
         box.addView(body);
-        TextView link = text(getString(installed ? R.string.wiz_link_guide : R.string.wiz_link_install), C_ACCENT, 14, true);
+        final AlertDialog[] dlg = new AlertDialog[1];
+        if (!installed) {
+            Button btnInstall = button(getString(R.string.wiz_btn_install_shizuku), true);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            ilp.topMargin = dp(14);
+            btnInstall.setOnClickListener(v -> {
+                if (dlg[0] != null) dlg[0].dismiss();
+                installBundledShizuku();
+            });
+            box.addView(btnInstall, ilp);
+        }
+        TextView link = text(getString(installed ? R.string.wiz_link_guide : R.string.wiz_link_install_store), C_ACCENT, 14, true);
         link.setPaintFlags(link.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
         link.setPadding(0, dp(14), 0, dp(4));
         link.setOnClickListener(v -> {
             if (installed) openUrl("https://shizuku.rikka.app/guide/setup/#start-via-wireless-debugging");
-            else openPlayStore("moe.shizuku.privileged.api");
+            else openPlayStore(SHIZUKU_PKG);
         });
         box.addView(link);
-        new AlertDialog.Builder(this)
+        dlg[0] = new AlertDialog.Builder(this)
                 .setTitle(R.string.wiz_shizuku_title)
                 .setView(box)
                 .setPositiveButton(R.string.wiz_continue_anyway, (d, w) -> {
@@ -2161,7 +2265,7 @@ public class MainActivity extends Activity {
                     return;
                 }
                 try {
-                    installApk(out);
+                    installApk(out, getPackageName(), KIND_UPDATE);
                 } catch (Throwable t) {
                     Toast.makeText(this, R.string.update_install_fail, Toast.LENGTH_LONG).show();
                 }
@@ -2215,9 +2319,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void installApk(File apk) throws Exception {
+    private void installApk(File apk, String expectedPkg, String kind) throws Exception {
         PackageInfo ai = getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
-        if (ai == null || !getPackageName().equals(ai.packageName)) {
+        if (ai == null || !expectedPkg.equals(ai.packageName)) {
             throw new IllegalStateException("APK invalido");
         }
         PackageInstaller installer = getPackageManager().getPackageInstaller();
@@ -2234,7 +2338,8 @@ public class MainActivity extends Activity {
                 while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
                 session.fsync(out);
             }
-            Intent intent = new Intent(ACTION_INSTALL_RESULT).setPackage(getPackageName());
+            Intent intent = new Intent(ACTION_INSTALL_RESULT).setPackage(getPackageName())
+                    .putExtra(EXTRA_INSTALL_KIND, kind);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT;
             if (Build.VERSION.SDK_INT >= 31) flags |= PendingIntent.FLAG_MUTABLE;
             PendingIntent pi = PendingIntent.getBroadcast(this, sessionId, intent, flags);

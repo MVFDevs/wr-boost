@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">WR Boost</string>
     <string name="title_app">WR Boost · Optimizer</string>
-    <string name="subtitle">Live status (updates every second)</string>
+    <string name="subtitle">Live status (updates every 2 seconds)</string>
     <string name="tab_status">Status</string>
     <string name="tab_games">Games</string>
     <string name="tab_device">Device</string>
@@ -244,9 +244,13 @@
     <string name="wiz_shizuku_title">Shizuku is not connected</string>
     <string name="wiz_shizuku_body">Without Shizuku you will not be able to apply most optimizations, debloat or use the monitor. You will only be able to see status and device information.\n\nYou can continue and connect it later.</string>
     <string name="wiz_shizuku_perm_body">Shizuku is connected, but the app does not have permission. Without permission you will not be able to apply most optimizations, debloat or use the monitor.\n\nAccept the permission prompt on screen. If it does not appear, check that Wireless debugging (ADB) is active using the official guide.</string>
-    <string name="wiz_shizuku_not_installed">Shizuku is not installed. Do you want to install it from Play Store?</string>
+    <string name="wiz_shizuku_not_installed">Shizuku is not installed. You can install it from the app (includes the official Shizuku APK) or from Play Store.</string>
     <string name="wiz_shizuku_installed_inactive">Shizuku is installed but not active. If Wireless debugging (ADB) is not enabled, you will not be able to do much: enable it and start Shizuku following the official guide.</string>
-    <string name="wiz_link_install">Install Shizuku from Play Store</string>
+    <string name="wiz_btn_install_shizuku">Install Shizuku</string>
+    <string name="wiz_link_install_store">Open Play Store (alternative)</string>
+    <string name="shizuku_install_fail">Could not install Shizuku. Try from Play Store.</string>
+    <string name="shizuku_installed_open">Shizuku installed. Open it to start it with Wireless debugging.</string>
+    <string name="loading_shizuku">Installing Shizuku…</string>
     <string name="wiz_link_guide">Open the official guide to enable Wireless debugging</string>
     <string name="wiz_continue_anyway">Continue anyway</string>
 
@@ -287,6 +291,9 @@
     <string name="about_body">WR Boost %1$s\n\nUnofficial project, not affiliated with Riot Games, OnePlus, Xiaomi, Motorola or the Shizuku team. Wild Rift is a trademark of Riot Games.\n\nMIT License · Copyright (c) 2026 Martín Vallejos (MVFDevs).\n\nOnly connects to api.github.com and github.com to check for and download updates; no telemetry or accounts.</string>
     <string name="about_link_repo">View repository on GitHub</string>
     <string name="about_link_shizuku">Official Shizuku website</string>
+    <string name="about_link_licenses">Third-party licenses</string>
+    <string name="about_licenses_title">Third-party licenses</string>
+    <string name="about_licenses_body">Shizuku © RikkaApps (https://github.com/RikkaApps/Shizuku) · Apache License 2.0\n\nThe installer bundles the official Shizuku v13.6.0 APK unmodified and without re-signing, under its Apache 2.0 license:</string>
     <string name="update_auto_on">Automatic update notice: on</string>
     <string name="update_auto_off">Automatic update notice: off</string>
 </resources>

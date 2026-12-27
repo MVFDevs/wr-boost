@@ -16,8 +16,8 @@ android {
         applicationId "com.martin.wrboost"
         minSdk 26
         targetSdk 36
-        versionCode 11
-        versionName "0.3.4"
+        versionCode 12
+        versionName "0.4.0"
     }
 
     signingConfigs {
@@ -33,7 +33,9 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (keystorePropsFile.exists()) {
                 signingConfig signingConfigs.release
             }

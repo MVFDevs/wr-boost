@@ -87,4 +87,19 @@ public class CatTest {
         assertTrue(dp.soportaHz(120));
         assertFalse(dp.soportaHz(90));
     }
+
+    @Test
+    public void perfilServiceOnlyOnOplusWithCmdGame() {
+        DeviceProfile dp = new DeviceProfile();
+        assertFalse(PerfilService.soportado(dp));
+        assertFalse(PerfilService.soportado(null));
+        dp.oem = "XIAOMI";
+        dp.cmdGame = true;
+        assertFalse(PerfilService.soportado(dp));
+        dp.oem = "OPLUS";
+        dp.cmdGame = false;
+        assertFalse(PerfilService.soportado(dp));
+        dp.cmdGame = true;
+        assertTrue(PerfilService.soportado(dp));
+    }
 }

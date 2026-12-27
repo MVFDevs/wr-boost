@@ -3,6 +3,18 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-27
+
+### Added
+- **Instalador de Shizuku incluido**: si Shizuku no está instalado, la guía muestra el botón **Instalar Shizuku** y usa el APK oficial v13.6.0 (`assets/shizuku.apk`, sin modificar ni re-firmar, con verificación de SHA-256 antes de instalar) mediante `PackageInstaller`; al terminar abre Shizuku para activarlo. El permiso de instalar apps desconocidas se recuerda al volver de Ajustes. **Abrir Play Store** queda como alternativa.
+- **Licencias de terceros** en Acerca de: atribución *Shizuku © RikkaApps* y texto completo de Apache License 2.0 (`assets/shizuku_LICENSE.txt`).
+
+### Changed
+- El estado en vivo se actualiza cada 2 segundos (antes cada 1 s) para reducir procesos shell de Shizuku.
+- El APK de release usa R8 (`minifyEnabled true` + `shrinkResources true`).
+- `BootReceiver` inicia `PerfilService` tras re-aplicar el perfil al reiniciar en equipos OPLUS con `cmd game` (si el sistema lo permite).
+- Pruebas unitarias: 21 en total (nuevas para la copia verificada del APK y para el alcance de `PerfilService`).
+
 ## [0.3.4] - 2026-12-27
 
 ### Added

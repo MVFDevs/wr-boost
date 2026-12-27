@@ -18,7 +18,10 @@ public class BootReceiver extends BroadcastReceiver {
                 int preset = prefs.getInt("lastPreset", 60);
                 float escala = prefs.getFloat("scale:" + pkg, Cat.escala(preset));
                 DeviceProfile dp = DeviceProfile.load(c);
-                if (dp != null) Cat.aplicar(c, dp, pkg, preset, escala);
+                if (dp != null && Cat.aplicar(c, dp, pkg, preset, escala) && PerfilService.soportado(dp)) {
+                    // En Android 15+ el arranque de FGS desde BOOT_COMPLETED puede estar limitado; start() lo ignora.
+                    PerfilService.start(c);
+                }
             } catch (Throwable ignored) {
             } finally {
                 try {
