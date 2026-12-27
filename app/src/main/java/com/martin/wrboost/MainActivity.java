@@ -938,6 +938,8 @@ public class MainActivity extends Activity {
         mainContent.setVisibility(View.VISIBLE);
         wizard.hide();
         showTab(idx);
+        // Sin Shizuku igual se detectan juego y panel; al conectarse se recargan capacidades shell.
+        loadProfile();
     }
 
     private void startWizard() {

@@ -3,6 +3,12 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.6.1] - 2026-12-27
+
+### Fixed
+- **Detección de Wild Rift sin Shizuku activo**: al abrir la app con Shizuku desconectado no se cargaba la lista de juegos y se mostraba "no está instalado en este equipo" aunque Wild Rift sí estuviera instalado. Ahora el perfil del equipo y los juegos se cargan al mostrar la pantalla principal también sin Shizuku; al conectarse Shizuku se recargan las capacidades shell.
+- Pruebas unitarias: 25 en verde.
+
 ## [0.6.0] - 2026-12-27
 
 ### Changed
