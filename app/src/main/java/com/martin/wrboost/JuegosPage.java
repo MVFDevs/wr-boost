@@ -34,7 +34,7 @@ final class JuegosPage {
         this.listener = l;
         LinearLayout root = ui.page();
 
-        root.addView(ui.centeredLogo(68));
+        root.addView(ui.centeredLogo(64));
         root.addView(ui.section(ui.str(R.string.section_games)));
         gamesBox = ui.page();
         root.addView(gamesBox);
@@ -60,8 +60,8 @@ final class JuegosPage {
         btnApplyNow = ui.button(ui.str(R.string.btn_apply_now), true);
         btnApplyNow.setVisibility(View.GONE);
         btnApplyNow.setOnClickListener(v -> l.onApplyNow());
-        LinearLayout.LayoutParams applyLp = ui.lpBtn(ui.dp(6));
-        applyLp.topMargin = ui.dp(10);
+        LinearLayout.LayoutParams applyLp = ui.lpBtn(ui.dp(4));
+        applyLp.topMargin = ui.dp(12);
         root.addView(btnApplyNow, applyLp);
 
         this.root = root;
@@ -96,7 +96,7 @@ final class JuegosPage {
             return;
         }
         applyHint.setVisibility(View.VISIBLE);
-        applyHint.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        applyHint.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         if (pending) {
             applyHint.setText(R.string.apply_hint_pending);
             applyHint.setTextColor(Ui.C_AMBER);
@@ -114,23 +114,23 @@ final class JuegosPage {
         boolean sel = g.pkg.equals(activeGame);
         LinearLayout row = ui.row();
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(sel ? ui.shapeBg(Ui.C_CARD_SEL, Ui.C_OUTLINE_SEL, 14)
-                : ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 14));
-        row.setPadding(ui.dp(12), ui.dp(12), ui.dp(14), ui.dp(12));
+        row.setBackground(sel ? ui.shapeBg(Ui.C_CARD_SEL, Ui.C_OUTLINE_SEL, 12)
+                : ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 12));
+        row.setPadding(ui.dp(12), ui.dp(12), ui.dp(16), ui.dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, ui.dp(6));
+        lp.setMargins(0, 0, 0, ui.dp(8));
 
         row.addView(ui.iconView(R.drawable.wrboost_glyph, 30, 30));
         LinearLayout col = ui.page();
         col.addView(ui.text(g.label, Ui.C_TEXT, 15, true));
         col.addView(ui.text(g.pkg, Ui.C_MUTED, 12, false));
         LinearLayout.LayoutParams colLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        colLp.setMargins(ui.dp(10), 0, 0, 0);
+        colLp.setMargins(ui.dp(12), 0, 0, 0);
         row.addView(col, colLp);
 
         int gp = prefs.getInt("preset:" + g.pkg, 60);
-        TextView right = ui.text(ui.str(Cat.presetNombreRes(gp)), sel ? Ui.C_ACCENT : Ui.C_MUTED, 12, true);
+        TextView right = ui.text(ui.str(Cat.presetNombreRes(gp)), sel ? Ui.C_TEXT : Ui.C_MUTED, 12, true);
         row.addView(right);
         row.setLayoutParams(lp);
         return row;
@@ -157,15 +157,15 @@ final class JuegosPage {
                     : ui.str(R.string.preset_unsupported, dp.panelMaxHz);
             LinearLayout card = ui.row();
             card.setGravity(Gravity.CENTER_VERTICAL);
-            card.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+            card.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
             card.setBackground(selected
-                    ? ui.ripple(0x33FFFFFF, Ui.C_CARD_SEL, Ui.C_OUTLINE_SEL, 14)
-                    : ui.ripple(0x22FFFFFF, Ui.C_CARD, Ui.C_OUTLINE, 14));
+                    ? ui.ripple(0x33FFFFFF, Ui.C_CARD_SEL, Ui.C_OUTLINE_SEL, 12)
+                    : ui.ripple(0x22FFFFFF, Ui.C_CARD, Ui.C_OUTLINE, 12));
             card.setEnabled(supported);
             card.setAlpha(supported ? 1f : 0.5f);
 
             LinearLayout texts = ui.page();
-            texts.addView(ui.text(ui.str(Cat.presetNombreRes(preset)), selected ? Ui.C_ACCENT : Ui.C_TEXT, 15, true));
+            texts.addView(ui.text(ui.str(Cat.presetNombreRes(preset)), Ui.C_TEXT, 15, true));
             TextView tDetail = ui.text(detail, selected ? Ui.C_TEXT_2 : Ui.C_MUTED, 12, false);
             tDetail.setPadding(0, ui.dp(2), 0, 0);
             texts.addView(tDetail);
@@ -177,8 +177,8 @@ final class JuegosPage {
             dg.setColor(selected ? Ui.C_ACCENT : 0x00000000);
             dg.setStroke(ui.dp(1), selected ? Ui.C_ACCENT : Ui.C_OUTLINE);
             dot.setBackground(dg);
-            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(ui.dp(14), ui.dp(14));
-            dotLp.setMargins(ui.dp(10), 0, 0, 0);
+            LinearLayout.LayoutParams dotLp = new LinearLayout.LayoutParams(ui.dp(12), ui.dp(12));
+            dotLp.setMargins(ui.dp(12), 0, 0, 0);
             card.addView(dot, dotLp);
 
             card.setOnClickListener(v -> {
@@ -194,9 +194,9 @@ final class JuegosPage {
         if (dp.cmdGameInterventions && dp.downscaleOpciones.length > 1) {
             final float[] opts = dp.downscaleOpciones;
             LinearLayout box = ui.page();
-            box.setBackground(ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 14));
-            box.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
-            LinearLayout.LayoutParams boxLp = ui.lpBtn(ui.dp(6));
+            box.setBackground(ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 12));
+            box.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
+            LinearLayout.LayoutParams boxLp = ui.lpBtn(ui.dp(8));
             boxLp.topMargin = ui.dp(4);
 
             LinearLayout head = ui.row();

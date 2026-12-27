@@ -34,16 +34,16 @@ final class EstadoPage {
         root = ui.page();
 
         LinearLayout profileCard = ui.groupCard();
-        profileCard.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
+        profileCard.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
         profileTitle = ui.text("", Ui.C_TEXT, 16, true);
         profileCard.addView(profileTitle);
         profileState = ui.text("", Ui.C_MUTED, 12, true);
-        profileState.setPadding(0, ui.dp(3), 0, ui.dp(12));
+        profileState.setPadding(0, ui.dp(4), 0, ui.dp(12));
         profileCard.addView(profileState);
         btnApply = ui.button(ui.str(R.string.btn_apply_changes), true);
         btnApply.setOnClickListener(v -> l.onApply());
         profileCard.addView(btnApply, ui.lpBtn(0));
-        root.addView(profileCard, ui.lpBtn(ui.dp(10)));
+        root.addView(profileCard, ui.lpBtn(ui.dp(12)));
 
         LinearLayout utilRow = ui.row();
         Button btnBg = ui.buttonTonal(ui.str(R.string.btn_bg_apps));
@@ -56,7 +56,7 @@ final class EstadoPage {
         LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
         half2.setMargins(ui.dp(4), 0, 0, 0);
         utilRow.addView(btnDnd, half2);
-        root.addView(utilRow, ui.lpBtn(ui.dp(10)));
+        root.addView(utilRow, ui.lpBtn(ui.dp(12)));
 
         btnRestore = ui.buttonDanger(ui.str(R.string.btn_restore));
         btnRestore.setOnClickListener(v -> l.onRestore());

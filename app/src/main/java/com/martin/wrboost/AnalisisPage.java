@@ -35,7 +35,7 @@ final class AnalisisPage {
         root.addView(ui.section(ui.str(R.string.section_analysis)));
 
         anEmptyBox = ui.groupCard();
-        anEmptyBox.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(14));
+        anEmptyBox.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
         TextView anEmptyMsg = ui.text(ui.str(R.string.an_none), Ui.C_MUTED, 13, false);
         anEmptyMsg.setLineSpacing(0, 1.2f);
         anEmptyBox.addView(anEmptyMsg);
@@ -52,7 +52,7 @@ final class AnalisisPage {
         root.addView(anDataBox);
         anInfo = ui.text(ui.str(R.string.an_none), Ui.C_MUTED, 13, false);
         anInfo.setLineSpacing(0, 1.15f);
-        anInfo.setPadding(0, ui.dp(2), 0, ui.dp(10));
+        anInfo.setPadding(0, ui.dp(4), 0, ui.dp(12));
         anDataBox.addView(anInfo);
         anRowsBox = ui.page();
         anDataBox.addView(anRowsBox);
@@ -152,7 +152,7 @@ final class AnalisisPage {
             TextView card = ui.text(rec, Ui.C_TEXT_2, 14, false);
             card.setLineSpacing(0, 1.2f);
             card.setBackground(ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 12));
-            card.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+            card.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.setMargins(0, 0, 0, ui.dp(8));

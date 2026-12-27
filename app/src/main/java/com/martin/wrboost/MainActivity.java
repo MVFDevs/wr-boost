@@ -145,8 +145,8 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(Ui.C_BG);
         LinearLayout root = ui.page();
-        final int pad = ui.dp(18);
-        root.setPadding(pad, ui.dp(18), pad, ui.dp(36));
+        final int pad = ui.dp(20);
+        root.setPadding(pad, ui.dp(20), pad, ui.dp(36));
         int contentW = Math.min(getResources().getDisplayMetrics().widthPixels, ui.dp(820));
         ScrollView.LayoutParams rootLp = new ScrollView.LayoutParams(contentW, ScrollView.LayoutParams.WRAP_CONTENT);
         rootLp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -172,9 +172,9 @@ public class MainActivity extends Activity {
         LinearLayout headerRow = ui.row();
         headerRow.setGravity(Gravity.CENTER_VERTICAL);
         headerRow.addView(ui.iconView(R.drawable.wrboost_glyph, 30, 30));
-        TextView titleTv = ui.text(getString(R.string.title_app), Ui.C_TEXT, 21, true);
+        TextView titleTv = ui.text(getString(R.string.title_app), Ui.C_TEXT, 20, true);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        titleLp.setMargins(ui.dp(10), 0, 0, 0);
+        titleLp.setMargins(ui.dp(12), 0, 0, 0);
         headerRow.addView(titleTv, titleLp);
         mainContent.addView(headerRow);
 
@@ -184,11 +184,11 @@ public class MainActivity extends Activity {
 
         permView = ui.text("", Ui.C_MUTED, 12, false);
         permView.setLineSpacing(0, 1.15f);
-        permView.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
+        permView.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         permView.setBackground(ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 10));
         LinearLayout.LayoutParams permLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        permLp.setMargins(0, 0, 0, ui.dp(14));
+        permLp.setMargins(0, 0, 0, ui.dp(16));
         mainContent.addView(permView, permLp);
 
         LinearLayout tabBar = ui.row();
@@ -206,7 +206,7 @@ public class MainActivity extends Activity {
         tabBar.addView(tabAnalysis);
         LinearLayout.LayoutParams tabBarLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        tabBarLp.setMargins(0, 0, 0, ui.dp(14));
+        tabBarLp.setMargins(0, 0, 0, ui.dp(16));
         mainContent.addView(tabBar, tabBarLp);
 
         estado = new EstadoPage(ui, new EstadoPage.Listener() {
@@ -466,7 +466,7 @@ public class MainActivity extends Activity {
         TextView[] tabs = {tabStatus, tabGames, tabDevice, tabMonitor, tabAnalysis};
         for (int i = 0; i < tabs.length; i++) {
             tabs[i].setBackground(i == idx ? ui.shapeBg(Ui.C_CARD_SEL, Ui.C_OUTLINE_SEL, 10) : null);
-            tabs[i].setTextColor(i == idx ? Ui.C_ACCENT : Ui.C_MUTED);
+            tabs[i].setTextColor(i == idx ? Ui.C_TEXT : Ui.C_MUTED);
         }
         if (idx == 1) rebuildGames();
         if (idx == 2) rebuildDevice();
@@ -558,16 +558,19 @@ public class MainActivity extends Activity {
                     rebuildDevice();
                     tick();
                 }
-                StringBuilder sb = new StringBuilder();
-                sb.append(getString(R.string.cap_yes_header)).append('\n');
-                for (String s : fsi) sb.append("\u2713 ").append(s).append('\n');
+                LinearLayout box = ui.page();
+                box.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), ui.dp(4));
+                box.addView(ui.section(getString(R.string.cap_yes_header)));
+                for (String s : fsi) box.addView(ui.capRow(true, s));
                 if (!fno.isEmpty()) {
-                    sb.append('\n').append(getString(R.string.cap_no_header)).append('\n');
-                    for (String s : fno) sb.append("\u2717 ").append(s).append('\n');
+                    box.addView(ui.section(getString(R.string.cap_no_header)));
+                    for (String s : fno) box.addView(ui.capRow(false, s));
                 }
+                ScrollView sv = new ScrollView(this);
+                sv.addView(box);
                 new AlertDialog.Builder(this)
                         .setTitle(R.string.cap_title)
-                        .setMessage(sb.toString().trim())
+                        .setView(sv)
                         .setPositiveButton(R.string.cap_ok, null)
                         .show();
             });

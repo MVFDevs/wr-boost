@@ -3,6 +3,16 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.5.3] - 2026-12-27
+
+### Changed
+- **Pulido visual (unslop)** manteniendo marca y estructura:
+  - Botones primarios en blanco roto con texto oscuro; el cian de marca queda para selección, estado y cifras clave. Pestañas y tarjetas seleccionadas usan salto de superficie neutro + hairline (sin bordes azulados).
+  - Títulos de sección en sentence case sin mayúsculas espaciadas; peso medio (`sans-serif-medium`) en títulos, botones y valores en lugar de negrita; números con cifras tabulares (`tnum`).
+  - Iconos de check/close/chevron unificados a trazo 1.8; el diálogo de "Qué se puede hacer" usa filas con iconos vectoriales en vez de glifos ✓/✗ en texto; chevron de la fila destructiva en gris.
+  - Espaciado en rejilla de 4dp (tarjetas 16dp, filas 12dp, botones radio 10dp, secciones 24/8).
+  - Copy: títulos de sección en sentence case, sin exclamaciones ("Todo listo" / "All set"), sin punto final en avisos cortos; título del wizard "Optimiza Wild Rift sin root".
+
 ## [0.5.2] - 2026-12-27
 
 ### Added

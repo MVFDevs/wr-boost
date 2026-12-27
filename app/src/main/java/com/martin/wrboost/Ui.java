@@ -28,21 +28,21 @@ final class Ui {
 
     static final int C_BG = 0xFF0B1015;
     static final int C_CARD = 0xFF121A22;
-    static final int C_CARD_2 = 0xFF1A2530;
-    static final int C_CARD_SEL = 0xFF12303E;
+    static final int C_CARD_2 = 0xFF18222C;
+    static final int C_CARD_SEL = 0xFF1C2A36;
     static final int C_OUTLINE = 0xFF243240;
-    static final int C_OUTLINE_SEL = 0xFF2A607A;
+    static final int C_OUTLINE_SEL = 0xFF3A4D5E;
     static final int C_TEXT = 0xFFECF2F8;
     static final int C_TEXT_2 = 0xFFB3C2D1;
     static final int C_MUTED = 0xFF8FA1B3;
-    static final int C_GREEN = 0xFF56D364;
-    static final int C_RED = 0xFFFF7B72;
-    static final int C_RED_OUTLINE = 0xFF6B2F2D;
+    static final int C_GREEN = 0xFF4CC38A;
+    static final int C_RED = 0xFFF2776E;
     static final int C_AMBER = 0xFFE8A33D;
-    static final int C_AMBER_BG = 0xFF2A2114;
-    static final int C_AMBER_OUTLINE = 0xFF5A421C;
+    static final int C_AMBER_BG = 0xFF241D12;
+    static final int C_AMBER_OUTLINE = 0xFF4A3A1F;
     static final int C_ACCENT = 0xFF4AC5F2;
-    static final int C_ON_ACCENT = 0xFF042330;
+
+    private static final Typeface MEDIUM = Typeface.create("sans-serif-medium", Typeface.NORMAL);
 
     final Activity a;
 
@@ -97,7 +97,7 @@ final class Ui {
         tv.setText(s);
         tv.setTextColor(color);
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
-        if (bold) tv.setTypeface(Typeface.DEFAULT_BOLD);
+        if (bold) tv.setTypeface(MEDIUM);
         return tv;
     }
 
@@ -114,9 +114,8 @@ final class Ui {
     }
 
     TextView section(String label) {
-        TextView tv = text(label, C_MUTED, 11, true);
-        tv.setLetterSpacing(0.08f);
-        tv.setPadding(0, dp(20), 0, dp(8));
+        TextView tv = text(label, C_MUTED, 12, true);
+        tv.setPadding(0, dp(24), 0, dp(8));
         return tv;
     }
 
@@ -156,17 +155,17 @@ final class Ui {
         b.setText(label);
         b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        b.setTypeface(Typeface.DEFAULT_BOLD);
+        b.setTypeface(MEDIUM);
         b.setTextColor(textColor);
-        b.setBackground(ripple(rippleColor, fill, stroke, 14));
-        b.setPadding(dp(16), dp(13), dp(16), dp(13));
+        b.setBackground(ripple(rippleColor, fill, stroke, 10));
+        b.setPadding(dp(16), dp(12), dp(16), dp(12));
         b.setMinHeight(dp(48));
         b.setStateListAnimator(null);
         return b;
     }
 
     Button button(String label, boolean primary) {
-        return baseButton(label, C_ACCENT, 0, C_ON_ACCENT, 0x33000000);
+        return baseButton(label, C_TEXT, 0, C_BG, 0x22000000);
     }
 
     Button buttonTonal(String label) {
@@ -174,7 +173,7 @@ final class Ui {
     }
 
     Button buttonDanger(String label) {
-        return baseButton(label, C_CARD, C_RED_OUTLINE, C_RED, 0x33FF7B72);
+        return baseButton(label, C_CARD, C_OUTLINE, C_RED, 0x22F2776E);
     }
 
     void addDivider(LinearLayout parent) {
@@ -182,7 +181,7 @@ final class Ui {
         View d = new View(a);
         d.setBackgroundColor(0xFF1C2833);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
-        lp.setMargins(dp(14), 0, dp(14), 0);
+        lp.setMargins(dp(16), 0, dp(16), 0);
         parent.addView(d, lp);
     }
 
@@ -191,7 +190,7 @@ final class Ui {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(dp(56));
-        row.setPadding(dp(14), dp(12), dp(12), dp(12));
+        row.setPadding(dp(16), dp(12), dp(12), dp(12));
         row.setBackground(rowPressBg());
         LinearLayout col = page();
         col.addView(text(label, labelColor, 14, true));
@@ -204,7 +203,7 @@ final class Ui {
         if (trailing != null) {
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            tlp.setMargins(dp(10), 0, dp(6), 0);
+            tlp.setMargins(dp(8), 0, 0, 0);
             row.addView(trailing, tlp);
         }
         row.setOnClickListener(v -> {
@@ -216,7 +215,7 @@ final class Ui {
     LinearLayout addActionRow(LinearLayout parent, String label, String sub, int labelColor, Runnable action) {
         addDivider(parent);
         ImageView chev = iconView(R.drawable.ic_chevron, 18, 18);
-        chev.setColorFilter(labelColor == C_RED ? C_RED : C_MUTED);
+        chev.setColorFilter(C_MUTED);
         LinearLayout row = actionRow(label, sub, labelColor, chev, action);
         parent.addView(row);
         return row;
@@ -257,7 +256,7 @@ final class Ui {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, dp(h));
         lp.gravity = Gravity.CENTER_HORIZONTAL;
-        lp.setMargins(0, dp(2), 0, dp(8));
+        lp.setMargins(0, dp(4), 0, dp(8));
         iv.setLayoutParams(lp);
         return iv;
     }
@@ -267,10 +266,10 @@ final class Ui {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBackground(shapeBg(C_CARD, C_OUTLINE, 12));
-        row.setPadding(dp(12), dp(11), dp(12), dp(11));
+        row.setPadding(dp(12), dp(12), dp(12), dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 0, 0, dp(6));
+        lp.setMargins(0, 0, 0, dp(8));
 
         ImageView icon = iconView(R.drawable.ic_dot, 18, 18);
         icon.setColorFilter(C_MUTED);
@@ -290,9 +289,10 @@ final class Ui {
 
         TextView value = text("", C_TEXT, 14, true);
         value.setGravity(Gravity.END);
+        value.setFontFeatureSettings("tnum");
         LinearLayout.LayoutParams valueLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        valueLp.setMargins(dp(10), 0, 0, 0);
+        valueLp.setMargins(dp(12), 0, 0, 0);
         row.addView(value, valueLp);
 
         parent.addView(row, lp);
@@ -319,6 +319,20 @@ final class Ui {
         icon.setImageResource(res);
         icon.setColorFilter(color);
         setTxt(value, valueText);
+    }
+
+    View capRow(boolean ok, String label) {
+        LinearLayout row = row();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(4), 0, dp(4));
+        ImageView icon = iconView(ok ? R.drawable.ic_check : R.drawable.ic_close, 16, 16);
+        icon.setColorFilter(ok ? C_GREEN : C_MUTED);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(16), dp(16));
+        ilp.setMargins(0, 0, dp(8), 0);
+        row.addView(icon, ilp);
+        row.addView(text(label, ok ? C_TEXT_2 : C_MUTED, 14, false),
+                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        return row;
     }
 
     String skinLabel(DeviceProfile p) {

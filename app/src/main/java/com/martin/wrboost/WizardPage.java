@@ -67,12 +67,12 @@ final class WizardPage {
     private void render() {
         root.removeAllViews();
         TextView stepTv = ui.text(ui.str(R.string.wiz_step, step + 1, STEPS), Ui.C_MUTED, 12, true);
-        stepTv.setPadding(0, 0, 0, ui.dp(6));
+        stepTv.setPadding(0, 0, 0, ui.dp(8));
         root.addView(stepTv);
 
         wizPerm = ui.text("", Ui.C_MUTED, 12, false);
         wizPerm.setLineSpacing(0, 1.15f);
-        wizPerm.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
+        wizPerm.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         wizPerm.setBackground(ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 10));
         LinearLayout.LayoutParams permLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -83,7 +83,7 @@ final class WizardPage {
         if (step == 0) {
             LinearLayout col = wizardCol();
             root.addView(col);
-            col.addView(ui.centeredLogo(92));
+            col.addView(ui.centeredLogo(88));
             col.addView(wizTitle(ui.str(R.string.wiz_intro_title)));
             col.addView(wizBody(ui.str(R.string.wiz_intro_body)));
             wizAddButton(col, ui.str(R.string.wiz_start), true, this::startClicked);
@@ -136,10 +136,10 @@ final class WizardPage {
                 if (!isActive() || step != 2 || dp != p) return;
                 capsBox.removeAllViews();
                 capsBox.addView(ui.section(ui.str(R.string.cap_yes_header)));
-                for (String s : si) capsBox.addView(capRow(true, s));
+                for (String s : si) capsBox.addView(ui.capRow(true, s));
                 if (!no.isEmpty()) {
                     capsBox.addView(ui.section(ui.str(R.string.cap_no_header)));
-                    for (String s : no) capsBox.addView(capRow(false, s));
+                    for (String s : no) capsBox.addView(ui.capRow(false, s));
                 }
             });
         }
@@ -211,7 +211,7 @@ final class WizardPage {
     private LinearLayout wizardCol() {
         LinearLayout col = ui.page();
         col.setBackground(ui.shapeBg(Ui.C_CARD, Ui.C_OUTLINE, 16));
-        col.setPadding(ui.dp(18), ui.dp(18), ui.dp(18), ui.dp(18));
+        col.setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(20));
         return col;
     }
 
@@ -229,7 +229,7 @@ final class WizardPage {
     private TextView wizBody(String s) {
         TextView tv = ui.text(s, Ui.C_TEXT, 14, false);
         tv.setLineSpacing(0, 1.2f);
-        tv.setPadding(0, ui.dp(10), 0, ui.dp(14));
+        tv.setPadding(0, ui.dp(12), 0, ui.dp(16));
         return tv;
     }
 
@@ -237,19 +237,5 @@ final class WizardPage {
         Button b = primary ? ui.button(label, true) : ui.buttonTonal(label);
         b.setOnClickListener(v -> action.run());
         col.addView(b, ui.lpBtn(ui.dp(8)));
-    }
-
-    private View capRow(boolean ok, String label) {
-        LinearLayout row = ui.row();
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, ui.dp(5), 0, ui.dp(5));
-        ImageView icon = ui.iconView(ok ? R.drawable.ic_check : R.drawable.ic_close, 16, 16);
-        icon.setColorFilter(ok ? Ui.C_GREEN : Ui.C_MUTED);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(ui.dp(16), ui.dp(16));
-        ilp.setMargins(0, 0, ui.dp(10), 0);
-        row.addView(icon, ilp);
-        row.addView(ui.text(label, ok ? Ui.C_TEXT_2 : Ui.C_MUTED, 14, false),
-                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        return row;
     }
 }

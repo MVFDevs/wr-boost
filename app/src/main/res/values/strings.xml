@@ -7,8 +7,8 @@
     <string name="profile_applied">Perfil aplicado</string>
     <string name="profile_pending">Cambios sin aplicar</string>
     <string name="profile_no_game">Sin juego seleccionado</string>
-    <string name="section_tools">HERRAMIENTAS</string>
-    <string name="section_maintenance">MANTENIMIENTO</string>
+    <string name="section_tools">Herramientas</string>
+    <string name="section_maintenance">Mantenimiento</string>
     <string name="tool_caps_sub">Capacidades reales de este equipo</string>
     <string name="tool_debloat_sub">Deshabilita apps prescindibles</string>
     <string name="tool_guide_sub">Volver al asistente paso a paso</string>
@@ -20,7 +20,7 @@
     <string name="dev_auto_update_sub">Avisar al abrir si hay una versión nueva</string>
     <string name="toggle_on">Activado</string>
     <string name="toggle_off">Desactivado</string>
-    <string name="equipo_need_shizuku">Conecta Shizuku para ver los datos y las capacidades de este equipo.</string>
+    <string name="equipo_need_shizuku">Conecta Shizuku para ver los datos y las capacidades de este equipo</string>
     <string name="an_go_monitor">Ir a Monitor</string>
     <string name="tab_status">Estado</string>
     <string name="tab_games">Juegos</string>
@@ -33,25 +33,25 @@
     <string name="btn_reapply">Re-aplicar perfil</string>
     <string name="btn_restore">Restaurar todo</string>
 
-    <string name="section_status">ESTADO</string>
-    <string name="section_games">JUEGO COMPATIBLE</string>
-    <string name="section_presets">PERFIL PARA %1$s</string>
-    <string name="section_device">EQUIPO Y CAPACIDADES</string>
-    <string name="no_games">Wild Rift (com.riotgames.league.wildrift) no está instalado en este equipo.</string>
+    <string name="section_status">Estado</string>
+    <string name="section_games">Juego compatible</string>
+    <string name="section_presets">Perfil para %1$s</string>
+    <string name="section_device">Equipo y capacidades</string>
+    <string name="no_games">Wild Rift (com.riotgames.league.wildrift) no está instalado en este equipo</string>
 
     <string name="preset_60">Estable 60</string>
     <string name="preset_90">Fluido 90</string>
     <string name="preset_120">Máximo 120</string>
     <string name="preset_detail">%1$d fps · escala %2$s · UI %3$d Hz</string>
     <string name="preset_unsupported">No soportado por el panel (%1$d Hz máx.)</string>
-    <string name="note_preset_start">El preset es un punto de partida; valídalo midiendo una partida.</string>
+    <string name="note_preset_start">El preset es un punto de partida; valídalo midiendo una partida</string>
     <string name="scale_title">Escala de resolución</string>
     <string name="btn_apply_now">Aplicar ahora</string>
-    <string name="apply_hint_pending">Cambios sin aplicar: toca \"Aplicar ahora\" para aplicarlos.</string>
-    <string name="apply_hint_ok">Perfil aplicado a Wild Rift.</string>
+    <string name="apply_hint_pending">Cambios sin aplicar: toca \"Aplicar ahora\" para aplicarlos</string>
+    <string name="apply_hint_ok">Perfil aplicado a Wild Rift</string>
     <string name="scale_value">%1$s · %2$d %%</string>
     <string name="scale_range">Rango válido del sistema: %1$s a %2$s (paso %3$s)</string>
-    <string name="note_ingame">En este equipo los ajustes de FPS y gráficos se cambian dentro del juego; la app aplica solo lo del sistema.</string>
+    <string name="note_ingame">En este equipo los ajustes de FPS y gráficos se cambian dentro del juego; la app aplica solo lo del sistema</string>
 
     <string name="row_wait">Activa Shizuku para ver el estado</string>
     <string name="row_red">Escaneo Wi-Fi/BT en segundo plano</string>
@@ -122,8 +122,8 @@
 
     <string name="tab_monitor">Monitor</string>
     <string name="tab_analysis">Análisis</string>
-    <string name="section_analysis">ANÁLISIS DE LA ÚLTIMA GRABACIÓN</string>
-    <string name="an_recs">RECOMENDACIONES</string>
+    <string name="section_analysis">Análisis de la última grabación</string>
+    <string name="an_recs">Recomendaciones</string>
     <string name="an_none">Todavía no hay grabaciones del monitor. Graba una partida desde la pestaña Monitor → Iniciar grabación.</string>
     <string name="an_info_file">Grabación: %1$s · perfil medido: %2$s fps · escala %3$s</string>
     <string name="an_btn_apply">Aplicar recomendación</string>
@@ -159,7 +159,7 @@
     <string name="toast_bg_done">%1$d apps cerradas (~%2$d MB liberados)</string>
     <string name="toast_bg_none">No seleccionaste ninguna app</string>
 
-    <string name="section_monitor">MONITOR EN VIVO</string>
+    <string name="section_monitor">Monitor en vivo</string>
     <string name="mon_btn_start">Iniciar grabación</string>
     <string name="mon_btn_stop">Detener y guardar CSV</string>
     <string name="mon_idle">Sin grabar · muestreo cada 10 s</string>
@@ -237,7 +237,7 @@
     <string name="wiz_back">Atrás</string>
     <string name="wiz_start">Comenzar</string>
     <string name="wiz_skip">Saltar guía</string>
-    <string name="wiz_intro_title">Bienvenido a WR Boost</string>
+    <string name="wiz_intro_title">Optimiza Wild Rift sin root</string>
     <string name="wiz_intro_body">WR Boost optimiza tu teléfono y Wild Rift sin root, usando Shizuku (permisos de ADB).\n\n• Sistema: refresco de pantalla, animaciones, escaneo Wi-Fi/Bluetooth, datos móviles, No molestar y extras del fabricante.\n• Wild Rift: perfiles Estable 60 / Fluido 90 / Máximo 120 con FPS y escalado de resolución.\n• Monitor y Análisis: mide FPS, GPU, temperaturas, RAM y swap, y recomienda ajustes con la última grabación.\n• Todo es reversible: guarda los valores originales y \"Restaurar todo\" los devuelve.\n\nPara aplicar cambios necesitas Shizuku activo y con permiso.\n\nProyecto no oficial, sin afiliación con Riot Games.</string>
     <string name="wiz_debloat_title">Debloat: optimiza el teléfono</string>
     <string name="wiz_debloat_body">¿Quieres hacer debloat? Deshabilitar apps prescindibles que vinieron instaladas (tiendas, servicios o apps que no usas) libera recursos y reduce procesos en segundo plano.\n\nSolo se muestran paquetes de una lista curada que están instalados en este equipo. Nada se desinstala: se deshabilita y se puede reactivar con \"Restaurar todo\".</string>
@@ -246,7 +246,7 @@
     <string name="wiz_caps_body">WR Boost detecta qué opciones soporta realmente tu teléfono y marca como no disponibles las que no aplican.</string>
     <string name="wiz_caps_wait">Conecta Shizuku y acepta el permiso para detectar las capacidades de tu equipo.</string>
     <string name="wiz_caps_loading">Analizando tu equipo…</string>
-    <string name="wiz_done_title">¡Todo listo!</string>
+    <string name="wiz_done_title">Todo listo</string>
     <string name="wiz_done_body">Ya puedes optimizar Wild Rift y el teléfono desde las pestañas:\n\n• Juegos: elige el perfil y el escalado, y toca \"Aplicar ahora\".\n• Estado: mira qué está aplicado, cierra apps de fondo o activa No molestar.\n• Equipo: datos del dispositivo, capacidades y debloat.\n• Monitor y Análisis: graba una partida y recibe recomendaciones.\n\nPuedes repetir esta guía desde Equipo → \"Repetir guía\".</string>
     <string name="wiz_done_go">Empezar a optimizar</string>
     <string name="wiz_done_status">Ver estado</string>

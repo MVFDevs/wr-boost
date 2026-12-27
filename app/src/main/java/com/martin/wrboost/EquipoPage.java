@@ -80,14 +80,14 @@ final class EquipoPage {
             addInfoRow(info, ui.str(R.string.dev_cap_atrace), !dp.shizuku ? capUnknown : (dp.atraceGfx ? yes : no));
             addInfoRow(info, ui.str(R.string.dev_cap_thermal), !dp.shizuku ? capUnknown : (dp.thermal ? yes : no));
             addInfoRow(info, ui.str(R.string.dev_games), String.valueOf(gameCount));
-            deviceBox.addView(info, ui.lpBtn(ui.dp(10)));
+            deviceBox.addView(info, ui.lpBtn(ui.dp(12)));
         } else {
             LinearLayout empty = ui.groupCard();
             empty.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
             TextView msg = ui.text(ui.str(R.string.equipo_need_shizuku), Ui.C_MUTED, 13, false);
             msg.setLineSpacing(0, 1.2f);
             empty.addView(msg);
-            deviceBox.addView(empty, ui.lpBtn(ui.dp(10)));
+            deviceBox.addView(empty, ui.lpBtn(ui.dp(12)));
         }
 
         deviceBox.addView(ui.section(ui.str(R.string.section_tools)));
@@ -100,7 +100,7 @@ final class EquipoPage {
         }
         ui.addActionRow(tools, ui.str(R.string.wiz_reopen), ui.str(R.string.tool_guide_sub), Ui.C_TEXT,
                 listener::onReplayGuide);
-        deviceBox.addView(tools, ui.lpBtn(ui.dp(10)));
+        deviceBox.addView(tools, ui.lpBtn(ui.dp(12)));
 
         deviceBox.addView(ui.section(ui.str(R.string.section_maintenance)));
         LinearLayout maint = ui.groupCard();
@@ -122,7 +122,7 @@ final class EquipoPage {
                 this::showDiagDialog);
         ui.addActionRow(maint, ui.str(R.string.dev_about), ui.str(R.string.tool_about_sub), Ui.C_TEXT,
                 this::showAboutDialog);
-        deviceBox.addView(maint, ui.lpBtn(ui.dp(10)));
+        deviceBox.addView(maint, ui.lpBtn(ui.dp(12)));
 
         LinearLayout danger = ui.groupCard();
         btnFullReset = ui.addActionRow(danger, ui.str(R.string.btn_full_reset), ui.str(R.string.tool_reset_sub),
@@ -134,12 +134,13 @@ final class EquipoPage {
         ui.addDivider(parent);
         LinearLayout row = ui.row();
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(14), ui.dp(11), ui.dp(14), ui.dp(11));
+        row.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         row.addView(ui.text(label, Ui.C_MUTED, 13, false), new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         TextView v = ui.text(value, Ui.C_TEXT, 13, true);
         v.setGravity(Gravity.END);
+        v.setFontFeatureSettings("tnum");
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         vlp.setMargins(ui.dp(12), 0, 0, 0);
@@ -182,7 +183,7 @@ final class EquipoPage {
         TextView body = ui.text(ui.str(R.string.about_body, ui.versionInstalada()), Ui.C_TEXT, 14, false);
         body.setLineSpacing(0, 1.15f);
         box.addView(body);
-        addAboutLink(box, ui.str(R.string.about_link_repo), ui.dp(14), () -> ui.openUrl("https://github.com/MVFDevs/wr-boost"));
+        addAboutLink(box, ui.str(R.string.about_link_repo), ui.dp(16), () -> ui.openUrl("https://github.com/MVFDevs/wr-boost"));
         addAboutLink(box, ui.str(R.string.about_link_shizuku), ui.dp(8), () -> ui.openUrl("https://shizuku.rikka.app/"));
         addAboutLink(box, ui.str(R.string.about_link_licenses), ui.dp(8), this::showLicensesDialog);
         new AlertDialog.Builder(ui.a)
