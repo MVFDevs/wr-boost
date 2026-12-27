@@ -3,7 +3,7 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
-## [0.6.0] - 2026-12-27 (rama `unslop/3-destinos`, sin publicar)
+## [0.6.0] - 2026-12-27
 
 ### Changed
 - **Replanteo de estructura a 3 destinos** (unslop):
@@ -12,6 +12,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y 
   - **Equipo**: sin cambios funcionales (datos, herramientas, mantenimiento y reinicio).
   - Navegación superior con 3 destinos; wizard de 4 pasos con un único botón final (*Empezar a optimizar*).
 - Reemplazo de `EstadoPage` + `JuegosPage` por `OptimizarPage`; `MainActivity` mantiene el rol de coordinador con `monitorSub` para las sub-vistas de Monitor. Copys y recursos sin uso eliminados.
+- **Lista de perfiles**: selección como banda redondeada inscrita en la tarjeta (radio 8 sobre tarjeta de 14 con padding 6) y sin líneas divisorias que corten el redondeo.
+- **Actualización de estado sin parpadeo**: cambiar de preset o mover la escala ya no limpia la tabla de estado; las filas se actualizan en sitio y solo se toca icono, color, texto o visibilidad cuando cambian.
+- **Estado consciente del OEM y capacidades**: las filas Oplus (*Shelf*, *Red esports*, *Modo alto rendimiento*) solo se generan en equipos OPLUS (OnePlus/OPPO/realme), y la lectura shell ya no consulta ajustes Oplus en otras marcas ni `match content`, `cmd game` o refresco cuando el equipo no los soporta.
+- Pruebas unitarias: 25 en verde (lectura por OEM/capacidades).
 
 ## [0.5.3] - 2026-12-27
 
