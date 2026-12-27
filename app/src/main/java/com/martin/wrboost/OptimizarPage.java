@@ -132,7 +132,6 @@ final class OptimizarPage {
             String detail = supported
                     ? ui.str(R.string.preset_detail, preset, Cat.fmtEscala(Cat.escala(preset)), Cat.uiHz(dp, preset))
                     : ui.str(R.string.preset_unsupported, dp.panelMaxHz);
-            ui.addDivider(card, 10);
             LinearLayout row = ui.row();
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(12));
@@ -162,10 +161,9 @@ final class OptimizarPage {
         }
 
         if (dp.cmdGameInterventions && dp.downscaleOpciones.length > 1) {
-            ui.addDivider(card, 10);
             final float[] opts = dp.downscaleOpciones;
             LinearLayout box = ui.page();
-            box.setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(12));
+            box.setPadding(ui.dp(10), ui.dp(16), ui.dp(10), ui.dp(12));
 
             LinearLayout head = ui.row();
             head.setGravity(Gravity.CENTER_VERTICAL);
