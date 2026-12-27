@@ -184,11 +184,15 @@ final class Ui {
     }
 
     void addDivider(LinearLayout parent) {
+        addDivider(parent, 16);
+    }
+
+    void addDivider(LinearLayout parent, int horizontalDp) {
         if (parent.getChildCount() == 0) return;
         View d = new View(a);
         d.setBackgroundColor(0xFF1C2833);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1));
-        lp.setMargins(dp(16), 0, dp(16), 0);
+        lp.setMargins(dp(horizontalDp), 0, dp(horizontalDp), 0);
         parent.addView(d, lp);
     }
 

@@ -123,6 +123,8 @@ final class OptimizarPage {
         }
 
         LinearLayout card = ui.groupCard();
+        // Padding 6 + filas con radio 8 = radio exterior 14; la seleccion queda inscrita sin tapar el borde.
+        card.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
         for (int p : Cat.PRESETS) {
             final int preset = p;
             boolean supported = Cat.presetSoportado(dp, preset);
@@ -130,14 +132,13 @@ final class OptimizarPage {
             String detail = supported
                     ? ui.str(R.string.preset_detail, preset, Cat.fmtEscala(Cat.escala(preset)), Cat.uiHz(dp, preset))
                     : ui.str(R.string.preset_unsupported, dp.panelMaxHz);
-            ui.addDivider(card);
+            ui.addDivider(card, 10);
             LinearLayout row = ui.row();
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
-            // Sin radio propio: la tarjeta recorta la esquina y la fila queda continua con la siguiente.
+            row.setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(12));
             row.setBackground(selected
-                    ? ui.ripple(0x22FFFFFF, Ui.C_CARD_SEL, 0, 0)
-                    : ui.ripple(0x22FFFFFF, 0, 0, 0));
+                    ? ui.ripple(0x22FFFFFF, Ui.C_CARD_SEL, 0, 8)
+                    : ui.ripple(0x22FFFFFF, 0, 0, 8));
             row.setEnabled(supported);
             row.setAlpha(supported ? 1f : 0.5f);
 
@@ -161,10 +162,10 @@ final class OptimizarPage {
         }
 
         if (dp.cmdGameInterventions && dp.downscaleOpciones.length > 1) {
-            ui.addDivider(card);
+            ui.addDivider(card, 10);
             final float[] opts = dp.downscaleOpciones;
             LinearLayout box = ui.page();
-            box.setPadding(ui.dp(16), ui.dp(12), ui.dp(16), ui.dp(12));
+            box.setPadding(ui.dp(10), ui.dp(12), ui.dp(10), ui.dp(12));
 
             LinearLayout head = ui.row();
             head.setGravity(Gravity.CENTER_VERTICAL);
