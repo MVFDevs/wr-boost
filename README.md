@@ -27,7 +27,7 @@ Funciona en **cualquier teléfono o tablet Android** (Android 8.0 o superior): l
 - **Monitor de rendimiento**: FPS, frame pacing, GPU, temperaturas, PSS de Wild Rift, RAM libre y refresco activo, con grabación a CSV en segundo plano mientras juegas.
 - **Análisis y recomendaciones**: analiza la última grabación del monitor (FPS medio/mínimo, jank, GPU, térmico, temperaturas, RAM) y recomienda ajustes concretos (bajar/subir preset, bajar/subir escalado, cerrar apps de fondo) con un botón para aplicar la recomendación dentro de la app.
 - **Wizard inicial**: la primera vez que abres la app te guía por una introducción, el debloat opcional, las capacidades reales de tu equipo y te deja listo para optimizar Wild Rift. Si Shizuku no está listo, muestra un aviso con **Instalar Shizuku** (incluye el APK oficial v13.6.0 con SHA-256 verificado, o Play Store como alternativa) o un enlace a la guía oficial si falta activar la depuración inalámbrica. Se puede repetir desde **Equipo → Repetir guía**.
-- **Interfaz clara y agrupada**: tema oscuro con acento cian, pestañas segmentadas, tarjeta de perfil en Estado con **Aplicar cambios** / **Re-aplicar perfil** según corresponda, y en Equipo las herramientas y el mantenimiento (actualización, aviso automático, diagnóstico, Acerca de, reiniciar todo) agrupados en listas con subtítulos. Las filas de Estado, Monitor y Análisis incluyen una descripción breve de qué significa cada valor (FPS, jank, kswapd, PSS, etc.).
+- **Interfaz en 3 destinos**: **Optimizar** reúne perfil, presets, escala, acciones y estado en una sola pantalla (con **Aplicar cambios** / **Re-aplicar perfil** según corresponda); **Monitor** agrupa la grabación en vivo y el análisis en sub-pestañas; **Equipo** concentra datos, herramientas y mantenimiento agrupados. Las filas de estado y Monitor incluyen una descripción breve de cada valor (FPS, jank, kswapd, PSS, etc.).
 - **Debloat opcional y reversible**: deshabilita apps prescindibles de una lista curada y conservadora (solo las instaladas en tu equipo) para liberar recursos, con backup y reactivación con **Restaurar todo**. Si las apps principales del debloat ya están deshabilitadas, el paso lo indica con un aviso.
 - **Reversible**: guarda los valores originales y con **Restaurar todo** vuelve todo a como estaba. No desinstala nada ni toca paquetes críticos del sistema (no rompe llamadas, cámara, teclado, launcher, etc.).
 - **Reiniciar todo**: botón en la pantalla principal que restaura los ajustes originales, reactiva las apps deshabilitadas por el debloat, borra las preferencias de la app y vuelve al inicio del wizard.
@@ -132,10 +132,9 @@ game_optimizer/
 │   ├─ BootReceiver.java    re-aplicar al reiniciar (si Shizuku ya está activo)
 │   ├─ Updater.java         actualizador GitHub Releases + PackageInstaller
 │   ├─ Ui.java              paleta, botones, tarjetas, filas e iconos compartidos
-│   ├─ EstadoPage.java      pestaña Estado (perfil, acciones, checks)
-│   ├─ JuegosPage.java      pestaña Juegos (preset, escala, aplicar)
-│   ├─ EquipoPage.java      pestaña Equipo (datos, herramientas, mantenimiento, diálogos)
-│   ├─ MonitorPage.java     pestaña Monitor + grabación/muestreo en segundo plano
+│   ├─ OptimizarPage.java   destino Optimizar (perfil, presets, escala, acciones y checks)
+│   ├─ EquipoPage.java      destino Equipo (datos, herramientas, mantenimiento, diálogos)
+│   ├─ MonitorPage.java     Monitor en vivo + grabación/muestreo en segundo plano
 │   ├─ AnalisisPage.java    pestaña Análisis (estado vacío, resumen, recomendaciones)
 │   ├─ WizardPage.java      wizard inicial (intro, debloat, capacidades, listo)
 │   └─ MainActivity.java    coordinador (ciclo de vida, Shizuku, acciones, permisos)

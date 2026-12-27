@@ -22,7 +22,8 @@ final class MonitorPage {
         String activeGame();
         int activePreset();
         float escalaActiva();
-        int tab();
+        boolean liveVisible();
+        boolean analysisVisible();
         boolean isDestroyed();
         String gameLabel();
         void onAnalysisRequested();
@@ -153,14 +154,14 @@ final class MonitorPage {
             ui.toastLongMsg(msg);
             monAvisoAnalisis = path != null;
             updateState();
-            if (listener.tab() == 4) listener.onAnalysisRequested();
+            if (listener.analysisVisible()) listener.onAnalysisRequested();
         }
         wasRecording = rec;
     }
 
     void maybeSample(boolean ready) {
         boolean want = ready && listener.profile() != null && !listener.activeGame().isEmpty()
-                && !MonitorService.recording && listener.tab() == 3;
+                && !MonitorService.recording && listener.liveVisible();
         if (!want || sampleBusy) return;
         long now = SystemClock.elapsedRealtime();
         if (lastSampleAt != 0 && now - lastSampleAt < MON_PERIOD_MS) return;

@@ -146,6 +146,13 @@ final class Ui {
         return g;
     }
 
+    GradientDrawable circleBg(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        return g;
+    }
+
     Drawable rowPressBg() {
         return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), null, shapeBg(Color.WHITE, 0, 10));
     }
