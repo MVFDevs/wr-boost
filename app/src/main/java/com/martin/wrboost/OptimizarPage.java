@@ -248,7 +248,9 @@ final class OptimizarPage {
             ui.setCheckRow(arr, st, ch.valor);
         }
         for (Map.Entry<String, View[]> e : statusRows.entrySet()) {
-            e.getValue()[2].setVisibility(presentIds.contains(e.getKey()) ? View.VISIBLE : View.GONE);
+            View row = e.getValue()[2];
+            int vis = presentIds.contains(e.getKey()) ? View.VISIBLE : View.GONE;
+            if (row.getVisibility() != vis) row.setVisibility(vis);
         }
         ui.setTxt(btnDnd, ui.str(dndOn ? R.string.btn_dnd_off : R.string.btn_dnd_on));
         return dndOn;

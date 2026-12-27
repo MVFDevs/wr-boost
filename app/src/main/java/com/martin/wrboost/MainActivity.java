@@ -216,7 +216,6 @@ public class MainActivity extends Activity {
                 escalaActiva = Cat.escala(preset);
                 monitor.invalidateSample();
                 rebuildOptimizar();
-                optimizar.resetRows();
                 tick();
                 monitor.updateState();
             }
@@ -229,7 +228,6 @@ public class MainActivity extends Activity {
                 prefs.edit().putFloat("scale:" + activeGame, scale).apply();
                 monitor.invalidateSample();
                 updateApplyHint();
-                optimizar.resetRows();
                 tick();
             }
         });
@@ -806,7 +804,6 @@ public class MainActivity extends Activity {
                 endActionLoading();
                 analisis.setActionEnabled(true);
                 analisis.hideAction();
-                optimizar.resetRows();
                 rebuildOptimizar();
                 if (ok) syncPerfilService();
                 Toast.makeText(this, ok ? R.string.an_applied : R.string.err_apply_fail, Toast.LENGTH_LONG).show();
