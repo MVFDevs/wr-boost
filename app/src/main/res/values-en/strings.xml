@@ -321,4 +321,44 @@
     <string name="about_link_licenses">Third-party licenses</string>
     <string name="about_licenses_title">Third-party licenses</string>
     <string name="about_licenses_body">Shizuku © RikkaApps (https://github.com/RikkaApps/Shizuku) · Apache License 2.0\n\nThe installer bundles the official Shizuku v13.6.0 APK unmodified and without re-signing, under its Apache 2.0 license:</string>
+    <!-- Row descriptions for Status, Monitor and Analysis -->
+    <string name="desc_wait">Without Shizuku the app cannot read or apply settings.</string>
+    <string name="desc_red">Stops Wi-Fi and Bluetooth from scanning for networks in the background.</string>
+    <string name="desc_mob">Keeps mobile data connected even on Wi-Fi; off saves battery.</string>
+    <string name="desc_anim">Speed of system transitions; 0.5x makes them snappier.</string>
+    <string name="desc_match">Matches the screen refresh rate to the game\'s FPS.</string>
+    <string name="desc_refresh">Screen refresh rate set by the profile.</string>
+    <string name="desc_shelf">Assistant Space side panel on OxygenOS/ColorOS.</string>
+    <string name="desc_net">Prioritizes the network for games (Oplus esports network).</string>
+    <string name="desc_hp">Oplus system high performance mode.</string>
+    <string name="desc_dnd">Silences notifications and calls while you play.</string>
+    <string name="desc_game">Game the profile will be applied to.</string>
+    <string name="desc_gnone">Game Space has no active profile for Wild Rift.</string>
+    <string name="desc_gmode">Game Space mode; \'custom\' allows custom FPS and scale.</string>
+    <string name="desc_gcfg">FPS and resolution scale the app sets for the game.</string>
+    <string name="desc_ghint">On this device FPS and graphics are changed inside the game.</string>
+
+    <string name="desc_mon_fps">Frames per second rendered by Wild Rift.</string>
+    <string name="desc_mon_frame">Time per frame and percentage of slow frames (jank).</string>
+    <string name="desc_mon_gpu">GPU load and frequency while gaming.</string>
+    <string name="desc_mon_thermal">System thermal stress level (0 normal – 4 critical).</string>
+    <string name="desc_mon_temps">CPU, GPU and skin (case) temperatures.</string>
+    <string name="desc_mon_pss">Actual RAM used by Wild Rift.</string>
+    <string name="desc_mon_ram">Free system memory at that moment.</string>
+    <string name="desc_mon_hz">Current display refresh rate.</string>
+    <string name="desc_mon_swap">Swapped memory for the system and Wild Rift.</string>
+    <string name="desc_mon_memavail">Memory the system can still give to apps.</string>
+    <string name="desc_mon_kswapd">Kernel process that frees RAM by compressing memory; high means low RAM.</string>
+
+    <string name="desc_an_samples">Total recorded samples and how many had Wild Rift in the foreground.</string>
+    <string name="desc_an_fps">Average and minimum FPS during the recording.</string>
+    <string name="desc_an_jank">Percentage of frames slower than 1.5× the median.</string>
+    <string name="desc_an_gpu">Average and peak GPU load.</string>
+    <string name="desc_an_thermal">Peak thermal level and % of samples at moderate stress or higher.</string>
+    <string name="desc_an_temps">Peak CPU and skin (case) temperature.</string>
+    <string name="desc_an_ram">Lowest free RAM recorded.</string>
+    <string name="desc_an_hz">Main display refresh rate during the recording.</string>
+    <string name="desc_an_swap">Total swap and game swap (memory moved to disk/ZRAM).</string>
+    <string name="desc_an_kswapd">Activity of the kernel memory-reclaim process; high means RAM pressure.</string>
+    <string name="desc_an_memavail">Lowest memory the system could give to apps.</string>
 </resources>

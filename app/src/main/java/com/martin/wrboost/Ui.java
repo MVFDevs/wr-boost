@@ -262,7 +262,7 @@ final class Ui {
         return iv;
     }
 
-    View[] addCheckRow(LinearLayout parent, Map<String, View[]> map, String key, String label) {
+    View[] addCheckRow(LinearLayout parent, Map<String, View[]> map, String key, String label, String desc) {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -278,14 +278,21 @@ final class Ui {
         iconLp.setMargins(0, 0, dp(8), 0);
         row.addView(icon, iconLp);
 
-        TextView name = text(label, C_TEXT_2, 14, false);
-        row.addView(name, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout texts = page();
+        texts.addView(text(label, C_TEXT_2, 14, false));
+        if (desc != null && !desc.isEmpty()) {
+            TextView d = text(desc, C_MUTED, 12, false);
+            d.setLineSpacing(0, 1.15f);
+            d.setPadding(0, dp(2), 0, 0);
+            texts.addView(d);
+        }
+        row.addView(texts, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView value = text("", C_TEXT, 14, true);
         value.setGravity(Gravity.END);
         LinearLayout.LayoutParams valueLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        valueLp.setMargins(dp(8), 0, 0, 0);
+        valueLp.setMargins(dp(10), 0, 0, 0);
         row.addView(value, valueLp);
 
         parent.addView(row, lp);

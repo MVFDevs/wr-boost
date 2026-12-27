@@ -3,6 +3,11 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.5.2] - 2026-12-27
+
+### Added
+- **Descripciones bajo cada fila de Estado, Monitor y Análisis** (ES/EN): una línea breve explica qué mide o controla cada valor (p. ej. *kswapd*: "Proceso que libera RAM comprimiendo memoria; alto indica falta de RAM", *PSS del juego*, *Frame pacing*, *Red esports*, *Modo custom*, etc.). Las filas ahora muestran título + descripción a la izquierda y el valor a la derecha; los textos de estado siguen actualizándose igual.
+
 ## [0.5.1] - 2026-12-27
 
 ### Changed

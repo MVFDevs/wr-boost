@@ -322,4 +322,44 @@
     <string name="about_link_licenses">Licencias de terceros</string>
     <string name="about_licenses_title">Licencias de terceros</string>
     <string name="about_licenses_body">Shizuku © RikkaApps (https://github.com/RikkaApps/Shizuku) · Apache License 2.0\n\nEl instalador incluye el APK oficial de Shizuku v13.6.0 sin modificar ni re-firmar, con su licencia Apache 2.0:</string>
+    <!-- Descripciones de filas de Estado, Monitor y Análisis -->
+    <string name="desc_wait">Sin Shizuku la app no puede leer ni aplicar los ajustes.</string>
+    <string name="desc_red">Evita que Wi-Fi y Bluetooth busquen redes en segundo plano.</string>
+    <string name="desc_mob">Mantiene los datos móviles activos aunque uses Wi-Fi; desactivado ahorra batería.</string>
+    <string name="desc_anim">Velocidad de las transiciones del sistema; 0,5x las hace más ágiles.</string>
+    <string name="desc_match">Ajusta el refresco de la pantalla a los fps del juego.</string>
+    <string name="desc_refresh">Frecuencia de actualización de la pantalla configurada por el perfil.</string>
+    <string name="desc_shelf">Panel lateral Assistant Space de OxygenOS/ColorOS.</string>
+    <string name="desc_net">Prioriza la red para juegos (red esports de Oplus).</string>
+    <string name="desc_hp">Modo de alto rendimiento del sistema de Oplus.</string>
+    <string name="desc_dnd">Silencia notificaciones y llamadas mientras juegas.</string>
+    <string name="desc_game">Juego al que se aplicará el perfil.</string>
+    <string name="desc_gnone">Game Space no tiene un perfil activo para Wild Rift.</string>
+    <string name="desc_gmode">Modo de Game Space; «custom» permite fps y escala propios.</string>
+    <string name="desc_gcfg">FPS y escala de resolución que fija la app para el juego.</string>
+    <string name="desc_ghint">En este equipo los FPS y gráficos se cambian dentro del juego.</string>
+
+    <string name="desc_mon_fps">Fotogramas por segundo que renderiza Wild Rift.</string>
+    <string name="desc_mon_frame">Tiempo por fotograma y porcentaje de frames lentos (jank).</string>
+    <string name="desc_mon_gpu">Carga y frecuencia de la GPU durante el juego.</string>
+    <string name="desc_mon_thermal">Nivel de estrés térmico del sistema (0 normal – 4 crítico).</string>
+    <string name="desc_mon_temps">Temperaturas del CPU, la GPU y la carcasa (skin).</string>
+    <string name="desc_mon_pss">Memoria RAM real que ocupa Wild Rift.</string>
+    <string name="desc_mon_ram">Memoria libre del sistema en ese momento.</string>
+    <string name="desc_mon_hz">Frecuencia a la que está refrescando la pantalla.</string>
+    <string name="desc_mon_swap">Memoria intercambiada del sistema y de Wild Rift.</string>
+    <string name="desc_mon_memavail">Memoria que el sistema aún puede asignar a las apps.</string>
+    <string name="desc_mon_kswapd">Proceso que libera RAM comprimiendo memoria; alto indica falta de RAM.</string>
+
+    <string name="desc_an_samples">Total de muestras grabadas y cuántas con Wild Rift en primer plano.</string>
+    <string name="desc_an_fps">FPS medio y mínimo durante la grabación.</string>
+    <string name="desc_an_jank">Porcentaje de frames que tardaron más de 1,5× la mediana.</string>
+    <string name="desc_an_gpu">Carga media y máxima de la GPU.</string>
+    <string name="desc_an_thermal">Nivel térmico máximo y % de muestras con estrés moderado o más.</string>
+    <string name="desc_an_temps">Temperatura máxima del CPU y de la carcasa (skin).</string>
+    <string name="desc_an_ram">RAM libre mínima registrada.</string>
+    <string name="desc_an_hz">Refresco de pantalla predominante durante la grabación.</string>
+    <string name="desc_an_swap">Swap total y swap del juego (memoria pasada a disco/ZRAM).</string>
+    <string name="desc_an_kswapd">Actividad del proceso que libera memoria; alto indica presión de RAM.</string>
+    <string name="desc_an_memavail">Memoria mínima que el sistema pudo asignar a las apps.</string>
 </resources>

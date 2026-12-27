@@ -64,8 +64,11 @@ final class MonitorPage {
         int[] monTitles = {R.string.mon_fps, R.string.mon_frame, R.string.mon_gpu, R.string.mon_thermal,
                 R.string.mon_temps, R.string.mon_pss, R.string.mon_ram, R.string.mon_hz,
                 R.string.mon_swap, R.string.mon_memavail, R.string.mon_kswapd};
+        int[] monDescs = {R.string.desc_mon_fps, R.string.desc_mon_frame, R.string.desc_mon_gpu, R.string.desc_mon_thermal,
+                R.string.desc_mon_temps, R.string.desc_mon_pss, R.string.desc_mon_ram, R.string.desc_mon_hz,
+                R.string.desc_mon_swap, R.string.desc_mon_memavail, R.string.desc_mon_kswapd};
         for (int i = 0; i < monKeys.length; i++) {
-            View[] arr = ui.addCheckRow(monBox, monRows, monKeys[i], ui.str(monTitles[i]));
+            View[] arr = ui.addCheckRow(monBox, monRows, monKeys[i], ui.str(monTitles[i]), ui.str(monDescs[i]));
             ui.setCheckRow(arr, Ui.ST_INFO, ui.str(R.string.none_dash));
         }
     }

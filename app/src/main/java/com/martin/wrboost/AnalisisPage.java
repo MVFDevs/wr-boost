@@ -172,7 +172,24 @@ final class AnalisisPage {
     }
 
     private void addAnRow(String key, String label, int state, String value) {
-        View[] arr = ui.addCheckRow(anRowsBox, anRows, key, label);
+        View[] arr = ui.addCheckRow(anRowsBox, anRows, key, label, descFor(key));
         ui.setCheckRow(arr, state, value);
+    }
+
+    private String descFor(String key) {
+        switch (key) {
+            case "an_samples": return ui.str(R.string.desc_an_samples);
+            case "an_fps": return ui.str(R.string.desc_an_fps);
+            case "an_jank": return ui.str(R.string.desc_an_jank);
+            case "an_gpu": return ui.str(R.string.desc_an_gpu);
+            case "an_thermal": return ui.str(R.string.desc_an_thermal);
+            case "an_temps": return ui.str(R.string.desc_an_temps);
+            case "an_ram": return ui.str(R.string.desc_an_ram);
+            case "an_hz": return ui.str(R.string.desc_an_hz);
+            case "an_swap": return ui.str(R.string.desc_an_swap);
+            case "an_kswapd": return ui.str(R.string.desc_an_kswapd);
+            case "an_memavail": return ui.str(R.string.desc_an_memavail);
+            default: return "";
+        }
     }
 }

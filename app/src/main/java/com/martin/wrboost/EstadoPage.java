@@ -88,7 +88,7 @@ final class EstadoPage {
         statusRowsBox.removeAllViews();
         statusRows.clear();
         presentIds.clear();
-        View[] wait = ui.addCheckRow(statusRowsBox, statusRows, "wait", ui.str(R.string.row_wait));
+        View[] wait = ui.addCheckRow(statusRowsBox, statusRows, "wait", ui.str(R.string.row_wait), ui.str(R.string.desc_wait));
         ui.setCheckRow(wait, Ui.ST_INFO, ui.str(R.string.none_dash));
     }
 
@@ -101,9 +101,10 @@ final class EstadoPage {
             if ("dnd".equals(ch.id) && ch.estado == Cat.OK) dndOn = true;
             View[] arr = statusRows.get(ch.id);
             if (arr == null) {
-                arr = ui.addCheckRow(statusRowsBox, statusRows, ch.id, ch.titulo);
+                arr = ui.addCheckRow(statusRowsBox, statusRows, ch.id, ch.titulo, descFor(ch.id));
             } else {
-                TextView label = (TextView) ((LinearLayout) arr[2]).getChildAt(1);
+                LinearLayout texts = (LinearLayout) ((LinearLayout) arr[2]).getChildAt(1);
+                TextView label = (TextView) texts.getChildAt(0);
                 if (!ch.titulo.contentEquals(label.getText())) label.setText(ch.titulo);
             }
             int st = ch.estado == Cat.OK ? Ui.ST_OK : (ch.estado == Cat.BAD ? Ui.ST_BAD : Ui.ST_INFO);
@@ -114,6 +115,26 @@ final class EstadoPage {
         }
         ui.setTxt(btnDnd, ui.str(dndOn ? R.string.btn_dnd_off : R.string.btn_dnd_on));
         return dndOn;
+    }
+
+    private String descFor(String id) {
+        switch (id) {
+            case "red": return ui.str(R.string.desc_red);
+            case "mob": return ui.str(R.string.desc_mob);
+            case "anim": return ui.str(R.string.desc_anim);
+            case "match": return ui.str(R.string.desc_match);
+            case "refresh": return ui.str(R.string.desc_refresh);
+            case "shelf": return ui.str(R.string.desc_shelf);
+            case "net": return ui.str(R.string.desc_net);
+            case "hp": return ui.str(R.string.desc_hp);
+            case "dnd": return ui.str(R.string.desc_dnd);
+            case "game": return ui.str(R.string.desc_game);
+            case "gnone": return ui.str(R.string.desc_gnone);
+            case "gmode": return ui.str(R.string.desc_gmode);
+            case "gcfg": return ui.str(R.string.desc_gcfg);
+            case "ghint": return ui.str(R.string.desc_ghint);
+            default: return "";
+        }
     }
 
     boolean isDndOn() {
