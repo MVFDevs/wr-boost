@@ -49,6 +49,36 @@ public class CatTest {
     }
 
     @Test
+    public void readCommandQuotesValuesToAvoidGlobbing() {
+        String cmd = Cat.cmdLectura("com.riotgames.league.wildrift");
+        assertTrue(cmd.contains("echo modes=\"$(cmd game list-modes com.riotgames.league.wildrift"));
+        assertFalse(cmd.contains("=$("));
+    }
+
+    @Test
+    public void refreshOpsBouncesThroughZeroBeforeTarget() {
+        String ops = Cat.refreshOps(90);
+        int min0 = ops.indexOf("settings put system min_refresh_rate 0.0 || fail=1;");
+        int peak0 = ops.indexOf("settings put system peak_refresh_rate 0.0 || fail=1;");
+        int min90 = ops.indexOf("settings put system min_refresh_rate 90.0 || fail=1;");
+        int peak90 = ops.indexOf("settings put system peak_refresh_rate 90.0 || fail=1;");
+        assertTrue(min0 >= 0 && peak0 > min0 && min90 > peak0 && peak90 > min90);
+    }
+
+    @Test
+    public void perfilEnforceCmdOnlyWhenGameForegroundAndNotCustom() {
+        String cmd = PerfilService.enforceCmd("com.riotgames.league.wildrift", 90, 0.65f);
+        assertTrue(cmd.contains("pidof com.riotgames.league.wildrift"));
+        assertTrue(cmd.contains("topResumedActivity"));
+        assertTrue(cmd.contains("cmd game list-modes com.riotgames.league.wildrift"));
+        assertTrue(cmd.contains("grep -q 'current mode: custom' && exit 0"));
+        assertTrue(cmd.contains("cmd game set --fps 90 --downscale 0.65 com.riotgames.league.wildrift"));
+        assertTrue(cmd.contains("cmd game mode custom com.riotgames.league.wildrift"));
+        assertEquals(null, PerfilService.enforceCmd("pkg; rm -rf /", 90, 0.65f));
+        assertEquals(null, PerfilService.enforceCmd("", 90, 0.65f));
+    }
+
+    @Test
     public void emptyPanelDoesNotSupportHighRefreshRates() {
         DeviceProfile dp = new DeviceProfile();
         assertFalse(dp.soportaHz(90));

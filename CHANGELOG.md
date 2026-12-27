@@ -3,6 +3,20 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.3.4] - 2026-12-27
+
+### Added
+- **Perfil activo en OxygenOS/ColorOS** (`PerfilService`): servicio en primer plano (notificación fija *"WR Boost · Perfil activo"*) que, en equipos OPLUS y mientras el perfil esté aplicado, comprueba si Wild Rift está en primer plano y reaplica `cmd game set --fps/--downscale` + `cmd game mode custom` cuando Game Space lo revierte a modo rendimiento (causa de que el juego quedara en ~60 fps y el refresco en 60 Hz). Se inicia al aplicar el perfil o al abrir la app con perfil aplicado y se detiene con **Restaurar todo** o al restaurar.
+- Permiso `FOREGROUND_SERVICE_SPECIAL_USE` y servicio `PerfilService` con `foregroundServiceType="specialUse"`.
+
+### Fixed
+- **Refresco que no se actualizaba al re-aplicar el mismo perfil**: `min_refresh_rate`/`peak_refresh_rate` ahora pasan por `0.0` antes del valor objetivo para forzar la re-evaluación del modo de pantalla en OxygenOS (antes la pantalla podía quedarse en 120 Hz o 60 Hz con el perfil ya aplicado). Se eliminó `cmd display set-user-preferred-display-mode ... 0`, que en esta ROM era un no-op con `SecurityException` y no se restauraba.
+- **Detección de modo custom en Game Space**: las lecturas por shell ahora entrecomillan la sustitución (`echo clave="$(...)"`), evitando que el shell expanda globs como `[standard,custom]` (se convertía en `d`) y que el estado mostrara "no soporta modo custom" u ocultara la fila de configuración del juego.
+- Estado: el título de una fila se actualiza si cambia entre evaluaciones (por ejemplo, el modo de juego).
+
+### Changed
+- Pruebas unitarias: 19 en total (nuevas para comillas anti-glob, bounce de refresco y comando del servicio de perfil activo).
+
 ## [0.3.3] - 2026-12-24
 
 ### Fixed

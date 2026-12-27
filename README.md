@@ -21,6 +21,7 @@ Funciona en **cualquier teléfono o tablet Android** (Android 8.0 o superior): l
 
 - **Optimiza el sistema del teléfono**: ajusta el refresco de pantalla, animaciones, escaneo Wi-Fi/Bluetooth en segundo plano, datos móviles siempre activos, modo No molestar (DND) y, si el fabricante lo permite, ajustes extra de rendimiento (por ejemplo en OxygenOS/ColorOS: Shelf, optimización de red para esports y modo alto rendimiento).
 - **Optimiza Wild Rift**: aplica perfiles **Estable 60 / Fluido 90 / Máximo 120** según la pantalla del equipo (fps objetivo, escalado de resolución y refresco de interfaz) y, en equipos que lo soportan (`cmd game`), fija el modo de juego, el override de FPS y el escalado de resolución de Wild Rift; además permite afinar el escalado con una barra deslizante limitada a los valores válidos del sistema (0,30 a 0,90).
+- **Mantiene el perfil en OxygenOS/ColorOS**: en equipos OPlus, si Game Space revierte Wild Rift al modo rendimiento al abrir el juego (lo que deja el juego y el refresco en ~60 fps), un servicio en primer plano con notificación fija (*"WR Boost · Perfil activo"*) reaplica automáticamente el modo custom, los fps y el escalado mientras el perfil esté aplicado. Se apaga con **Restaurar todo**.
 - **Cierra apps pesadas en segundo plano** con selección múltiple para liberar RAM antes de jugar.
 - **Muestra el estado en vivo**: qué ajustes están aplicados, qué falta y qué no está soportado en el equipo.
 - **Monitor de rendimiento**: FPS, frame pacing, GPU, temperaturas, PSS de Wild Rift, RAM libre y refresco activo, con grabación a CSV en segundo plano mientras juegas.
@@ -42,7 +43,7 @@ Está pensada para **cualquier Android**, con degradación elegante según lo qu
 |---|---|
 | **Cualquier Android** (con Shizuku) | Estado en vivo, escaneo Wi-Fi/BT, datos móviles, animaciones, refresco del sistema (Android 11+), apps de fondo, DND, monitor de FPS/temperaturas/RAM con CSV, backup/restaurar. |
 | **Con `cmd game`** (Android moderno / varios OEM) | Además: modo de juego, override de FPS para Wild Rift, escalado de resolución configurable con presets y barra. |
-| **OPlus** (OnePlus / OPPO / realme, OxygenOS / ColorOS) | Además: Shelf off, optimización de red esports, modo alto rendimiento y ajustes de Game Space. |
+| **OPlus** (OnePlus / OPPO / realme, OxygenOS / ColorOS) | Además: Shelf off, optimización de red esports, modo alto rendimiento y perfil activo que reaplica el modo custom/fps/escala al abrir Wild Rift si Game Space lo revierte. |
 | **Xiaomi / HyperOS**, **Motorola / Android 11**, etc. | Detecta el fabricante, oculta lo que no aplica y lo lista en la sección "Qué se puede hacer en este equipo". En equipos sin `cmd game`, los FPS y gráficos de Wild Rift se cambian dentro del juego. |
 
 Las capacidades detectadas se muestran en el paso correspondiente del wizard, con **"Se puede"** y **"No disponible"** para ese equipo, y quedan accesibles en la pestaña **Equipo → Ver qué se puede hacer en este equipo**.
@@ -72,10 +73,12 @@ Las capacidades detectadas se muestran en el paso correspondiente del wizard, co
 
 **Si aparece Google Play Protect al actualizar:** es el análisis normal de Android para apps instaladas fuera de Play Store. Toca **Analizar app** y, cuando indique que la app parece segura, toca **Instalar**.
 
-**Reinicio del dispositivo:** la app intenta re-aplicar el perfil al reiniciar solo si Shizuku ya está activo en ese momento (poco frecuente: normalmente hay que iniciar Shizuku a mano). Si Shizuku no está activo, no hace nada; abrí la app y usá **Re-aplicar perfil**.
+**Reinicio del dispositivo:** la app intenta re-aplicar el perfil al reiniciar solo si Shizuku ya está activo en ese momento (poco frecuente: normalmente hay que iniciar Shizuku a mano). Si Shizuku no está activo, no hace nada; abre la app y usa **Re-aplicar perfil**.
+
+**Notificación "WR Boost · Perfil activo":** en equipos OPlus es normal verla mientras el perfil esté aplicado; corresponde al servicio que reaplica el modo custom/fps al abrir Wild Rift. Desaparece con **Restaurar todo** o al restaurar los ajustes.
 
 Notas por OEM:
-- **OxygenOS/ColorOS 16**: Shizuku necesita "Disable permission monitoring" activado en Opciones de desarrollador (oculto en español; se ve poniendo la app Ajustes en inglés).
+- **OxygenOS/ColorOS 16**: Shizuku necesita "Disable permission monitoring" activado en Opciones de desarrollador (oculto en español; se ve poniendo la app Ajustes en inglés). Game Space suele revertir el modo de juego a rendimiento al abrir Wild Rift; la app lo reaplica automáticamente mediante la notificación *"WR Boost · Perfil activo"* (puede tardar unos segundos tras entrar al juego).
 - **HyperOS/MIUI**: activar "Instalar vía USB" y "Depuración USB (ajustes de seguridad)" para instalar por ADB y para que Shizuku funcione completo.
 - **Android 11 o anterior**: no existe `cmd game`; la app aplica solo lo del sistema y avisa que los ajustes de FPS/gráficos se cambian dentro del juego.
 
@@ -88,6 +91,7 @@ Notas por OEM:
 - Antes de escribir se guarda el valor original; **Restaurar todo** lo devuelve.
 - El debloat es manual y opcional: solo paquetes de una lista curada, nunca críticos (lista negra hard-codeada); se deshabilitan con `pm disable-user` y se reactivan con **Restaurar todo**. No se desinstala nada.
 - No tiene telemetría, cuentas ni publicidad. Solo usa internet para consultar la última release en GitHub (`api.github.com` / `github.com`) y descargar el APK de actualización cuando el usuario lo acepta; el resto de la app funciona sin conexión. El aviso automático al abrir se puede desactivar en **Equipo**.
+- En equipos OPLUS, mientras el perfil está aplicado se muestra una notificación fija (*"WR Boost · Perfil activo"*) correspondiente al servicio en primer plano que reaplica el modo de juego si Game Space lo revierte; se detiene con **Restaurar todo** o al restaurar.
 - Los ajustes de FPS/escala/modo de juego dependen de que el equipo exponga `cmd game`; si no, se indica como no soportado.
 
 ## Monitor en segundo plano
@@ -120,6 +124,7 @@ game_optimizer/
 │   ├─ Debloat.java         lista curada de apps prescindibles + deshabilitar/habilitar
 │   ├─ Monitor.java         métricas + exportación CSV
 │   ├─ MonitorService.java  servicio en primer plano para grabar en segundo plano
+│   ├─ PerfilService.java   servicio en primer plano (OPlus) que reaplica modo custom/fps/escala al abrir Wild Rift
 │   ├─ Analisis.java        análisis de la última grabación y recomendaciones
 │   ├─ BootReceiver.java    re-aplicar al reiniciar (si Shizuku ya está activo)
 │   └─ MainActivity.java    UI (wizard inicial + Estado / Juegos / Equipo / Monitor / Análisis) + permisos Shizuku

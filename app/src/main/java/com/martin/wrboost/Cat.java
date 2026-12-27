@@ -101,7 +101,8 @@ final class Cat {
     // ---------- lectura ----------
 
     private static void line(StringBuilder sb, String k, String cmd) {
-        sb.append("echo ").append(k).append("=$(").append(cmd).append(" | tr -d '\\r')\n");
+        // Entre comillas: sin ellas el shell expande globs como "[standard,custom]" (p. ej. a "d" en /).
+        sb.append("echo ").append(k).append("=\"$(").append(cmd).append(" | tr -d '\\r')\"\n");
     }
 
     static String cmdLectura(String pkg) {
@@ -279,6 +280,17 @@ final class Cat {
         return "fail=0; " + body + "exit $fail";
     }
 
+    // En OxygenOS escribir el mismo valor no re-evalúa el refresco (la pantalla queda
+    // en 60/120 tras el boost de cambio de app); pasar por 0.0 fuerza a elegir el modo.
+    static String refreshOps(int ui) {
+        StringBuilder sb = new StringBuilder();
+        addChecked(sb, "settings put system min_refresh_rate 0.0");
+        addChecked(sb, "settings put system peak_refresh_rate 0.0");
+        addChecked(sb, "settings put system min_refresh_rate " + ui + ".0");
+        addChecked(sb, "settings put system peak_refresh_rate " + ui + ".0");
+        return sb.toString();
+    }
+
     private static String sistemaOps(DeviceProfile dp, int preset) {
         int ui = uiHz(dp, preset);
         StringBuilder sb = new StringBuilder();
@@ -290,12 +302,7 @@ final class Cat {
         addChecked(sb, "settings put global transition_animation_scale 0.5");
         addChecked(sb, "settings put global animator_duration_scale 0.5");
         if (dp.matchContent) addChecked(sb, "cmd display set-match-content-frame-rate-pref 1");
-        addChecked(sb, "settings put system min_refresh_rate " + ui + ".0");
-        addChecked(sb, "settings put system peak_refresh_rate " + ui + ".0");
-        if (dp.matchContent && dp.screenW > 0 && dp.screenH > 0) {
-            addChecked(sb, "cmd display set-user-preferred-display-mode "
-                    + dp.screenW + " " + dp.screenH + " " + ui + " 0");
-        }
+        sb.append(refreshOps(ui));
         if ("OPLUS".equals(dp.oem)) {
             addChecked(sb, "settings put global assistant_space_enable 0");
             addChecked(sb, "settings put global oplus.game.assistant.esports_network_enhancement_switch 1");

@@ -661,9 +661,17 @@ public class MainActivity extends Activity {
                 rebuildGames();
                 resetStatusRows();
                 tick();
+                syncPerfilService();
                 if (isWizardActive() && wizardStep == 2) renderWizard();
             });
         });
+    }
+
+    // En Oplus, Game Space revierte el modo custom al abrir el juego; el servicio lo reaplica.
+    private void syncPerfilService() {
+        if (prefs.getBoolean("applied", false) && dp != null && "OPLUS".equals(dp.oem) && dp.cmdGame) {
+            PerfilService.start(this);
+        }
     }
 
     private void showCapsDialog(boolean fresh) {
@@ -827,7 +835,12 @@ public class MainActivity extends Activity {
             presentIds.add(ch.id);
             if ("dnd".equals(ch.id) && ch.estado == Cat.OK) dndOn = true;
             View[] arr = statusRows.get(ch.id);
-            if (arr == null) arr = addCheckRow(statusRowsBox, statusRows, ch.id, ch.titulo);
+            if (arr == null) {
+                arr = addCheckRow(statusRowsBox, statusRows, ch.id, ch.titulo);
+            } else {
+                TextView label = (TextView) ((LinearLayout) arr[2]).getChildAt(1);
+                if (!ch.titulo.contentEquals(label.getText())) label.setText(ch.titulo);
+            }
             int st = ch.estado == Cat.OK ? ST_OK : (ch.estado == Cat.BAD ? ST_BAD : ST_INFO);
             setCheckRow(arr, st, ch.valor);
         }
@@ -1121,6 +1134,7 @@ public class MainActivity extends Activity {
                 btnAnAction.setVisibility(View.GONE);
                 resetStatusRows();
                 rebuildGames();
+                if (ok) syncPerfilService();
                 Toast.makeText(this, ok ? R.string.an_applied : R.string.err_apply_fail, Toast.LENGTH_LONG).show();
                 tick();
             });
@@ -1550,7 +1564,10 @@ public class MainActivity extends Activity {
                 btnApply.setEnabled(true);
                 if (btnApplyNow != null) btnApplyNow.setEnabled(true);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
-                if (ok) rebuildGames();
+                if (ok) {
+                    rebuildGames();
+                    syncPerfilService();
+                }
                 tick();
             });
         });
@@ -1580,7 +1597,10 @@ public class MainActivity extends Activity {
                 endActionLoading();
                 btnRestore.setEnabled(true);
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
-                if (ok) rebuildGames();
+                if (ok) {
+                    PerfilService.stop(this);
+                    rebuildGames();
+                }
                 tick();
             });
         });
@@ -1958,6 +1978,7 @@ public class MainActivity extends Activity {
 
     private void doFullReset(boolean restore) {
         btnFullReset.setEnabled(false);
+        PerfilService.stop(this);
         if (MonitorService.recording) {
             stopService(new Intent(this, MonitorService.class));
             MonitorService.recording = false;

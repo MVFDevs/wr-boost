@@ -153,6 +153,9 @@
     <string name="mon_channel">Monitor</string>
     <string name="mon_notif_title">WR Boost · Recording monitor</string>
     <string name="mon_notif_text">Tap to return to the app</string>
+    <string name="perfil_channel">Active profile</string>
+    <string name="perfil_notif_title">WR Boost · Active profile</string>
+    <string name="perfil_notif_text">Re-applies the profile when Wild Rift opens</string>
     <string name="mon_save_fail">Could not save CSV</string>
     <string name="mon_need_shizuku">Start Shizuku to monitor</string>
     <string name="mon_need_notif">Enable notification permission to record in the background</string>
