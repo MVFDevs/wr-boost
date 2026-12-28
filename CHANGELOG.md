@@ -3,6 +3,12 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-12-27
+
+### Added
+- **Widget "Optimizar Wild Rift"** (3×1, un toque): reaplica el último perfil aplicado y cierra las apps de fondo usando Shizuku desde el propio widget. Muestra el progreso y el resultado en el subtítulo del widget (y un toast) si falta Shizuku, si no hay perfil aplicado o si falla algún paso. Espera brevemente a que Shizuku entregue el binder cuando el proceso se inicia desde el widget; en OPlus también arranca `PerfilService` si aplica. Se agrega desde el selector de widgets del launcher.
+- Pruebas unitarias: 25 en verde.
+
 ## [0.6.1] - 2026-12-27
 
 ### Fixed

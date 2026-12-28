@@ -357,4 +357,21 @@
     <string name="desc_an_swap">Swap total y swap del juego (memoria pasada a disco/ZRAM).</string>
     <string name="desc_an_kswapd">Actividad del proceso que libera memoria; alto indica presión de RAM.</string>
     <string name="desc_an_memavail">Memoria mínima que el sistema pudo asignar a las apps.</string>
+
+    <string name="widget_name">Optimizar Wild Rift</string>
+    <string name="widget_desc">Un toque: reaplica el perfil y cierra apps de fondo</string>
+    <string name="widget_title">Optimizar Wild Rift</string>
+    <string name="widget_sub">Reaplicar perfil · Cerrar apps</string>
+    <string name="widget_no_shizuku">Activa Shizuku para usar el widget</string>
+    <string name="widget_no_profile">Abre WR Boost y aplica un perfil primero</string>
+    <string name="widget_apply_fail">No se pudo reaplicar el perfil</string>
+    <string name="widget_done">Perfil reaplicado · Apps cerradas: %1$d</string>
+    <string name="widget_close_fail">Perfil reaplicado, pero no se pudieron cerrar las apps</string>
+    <string name="widget_fail">No se pudo completar la optimización</string>
+    <string name="widget_state_working">Optimizando…</string>
+    <string name="widget_state_done">Listo · %1$d apps cerradas</string>
+    <string name="widget_state_no_shizuku">Activa Shizuku</string>
+    <string name="widget_state_no_profile">Aplica un perfil primero</string>
+    <string name="widget_state_close_fail">No se cerraron apps</string>
+    <string name="widget_state_fail">No se pudo optimizar</string>
 </resources>
