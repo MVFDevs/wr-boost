@@ -10,6 +10,7 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.Toast;
 
@@ -39,12 +40,14 @@ public class OptimizarWidget extends AppWidgetProvider {
         return v;
     }
 
-    private static void setEstado(Context c, String texto) {
+    private static void setEstado(Context c, String texto, boolean trabajando) {
         AppWidgetManager mgr = AppWidgetManager.getInstance(c);
         int[] ids = mgr.getAppWidgetIds(new ComponentName(c, OptimizarWidget.class));
         if (ids == null || ids.length == 0) return;
         RemoteViews v = views(c);
         v.setTextViewText(R.id.widget_subtitle, texto);
+        v.setViewVisibility(R.id.widget_icon, trabajando ? View.GONE : View.VISIBLE);
+        v.setViewVisibility(R.id.widget_spinner, trabajando ? View.VISIBLE : View.GONE);
         for (int id : ids) mgr.updateAppWidget(id, v);
     }
 
@@ -63,7 +66,7 @@ public class OptimizarWidget extends AppWidgetProvider {
         final Handler main = new Handler(Looper.getMainLooper());
         final int gen = ++estadoSeq;
         final String sub = app.getString(R.string.widget_sub);
-        setEstado(app, app.getString(R.string.widget_state_working));
+        setEstado(app, app.getString(R.string.widget_state_working), true);
         new Thread(() -> {
             Res res;
             try {
@@ -75,9 +78,9 @@ public class OptimizarWidget extends AppWidgetProvider {
             final Res r = res;
             main.post(() -> {
                 if (gen == estadoSeq) {
-                    setEstado(app, r.estado);
+                    setEstado(app, r.estado, false);
                     main.postDelayed(() -> {
-                        if (gen == estadoSeq) setEstado(app, sub);
+                        if (gen == estadoSeq) setEstado(app, sub, false);
                     }, 3000);
                 }
                 Toast.makeText(app, r.toast, Toast.LENGTH_LONG).show();

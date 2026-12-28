@@ -3,6 +3,12 @@
 Todos los cambios relevantes de **WR Boost** se documentan en este archivo.  
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versionado [SemVer](https://semver.org/lang/es/).
 
+## [0.7.1] - 2026-12-27
+
+### Changed
+- **Spinner en el widget "Optimizar Wild Rift"**: mientras trabaja, el icono se reemplaza por un spinner indeterminado cian y el subtítulo muestra "Optimizando…" (como el widget del ventilador de RedMagic); al terminar vuelve el icono con el resultado. Se mantiene el toast y el aviso si Shizuku no está activo o falta un perfil aplicado.
+- Pruebas unitarias: 25 en verde.
+
 ## [0.7.0] - 2026-12-27
 
 ### Added

@@ -11,11 +11,28 @@
     android:paddingRight="14dp"
     android:paddingBottom="10dp">
 
-    <ImageView
+    <FrameLayout
         android:layout_width="26dp"
-        android:layout_height="26dp"
-        android:contentDescription="@null"
-        android:src="@drawable/wrboost_glyph" />
+        android:layout_height="26dp">
+
+        <ImageView
+            android:id="@+id/widget_icon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/wrboost_glyph" />
+
+        <ProgressBar
+            android:id="@+id/widget_spinner"
+            style="?android:attr/progressBarStyleSmall"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="center"
+            android:indeterminate="true"
+            android:indeterminateTint="#4AC5F2"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <LinearLayout
         android:layout_width="0dp"
